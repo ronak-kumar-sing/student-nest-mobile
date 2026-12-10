@@ -1,116 +1,124 @@
 /**
  * Design tokens for programmatic use outside of className / NativeWind.
  *
+ * Campus Editorial palette: Cobalt + Warm Paper (light) / Ink Dark (dark) + Verified Jade.
  * These values mirror the CSS custom properties in `global.css` and
- * the Tailwind config in `tailwind.config.js`. Use these when you need
- * tokens in JavaScript (e.g. for Reanimated shared values, Skia paints,
- * or third-party libraries that don't accept className).
- *
- * For component styling, prefer NativeWind className props.
+ * the Tailwind config in `tailwind.config.js`. Use these via `useThemeColors()`
+ * whenever JavaScript color strings are required (e.g. Lucide icon `color` props,
+ * placeholderTextColor, RefreshControl tintColor).
  */
 
-// ─── Colors (Light theme) ───────────────────────────────────────────
+// ─── Colors (Light theme — Warm Paper) ──────────────────────────────
 
 export const colors = {
-  primary: '#0F766E', // deep teal
+  primary: '#1E40AF', // Campus Cobalt
   primaryForeground: '#FFFFFF',
 
-  secondary: '#F1F5F9', // slate-100
-  secondaryForeground: '#0F172A', // slate-900
+  secondary: '#EEF0EB',
+  secondaryForeground: '#111827',
 
-  background: '#FFFFFF',
-  foreground: '#0F172A',
+  background: '#F7F8F5', // Warm Paper
+  foreground: '#111827',
 
   card: '#FFFFFF',
-  cardForeground: '#0F172A',
+  cardForeground: '#111827',
 
   popover: '#FFFFFF',
-  popoverForeground: '#0F172A',
+  popoverForeground: '#111827',
 
-  muted: '#F1F5F9',
-  mutedForeground: '#64748B', // slate-500
+  muted: '#EEF0EB',
+  mutedForeground: '#4B5563', // >= 4.5:1 on #F7F8F5 and #FFFFFF
 
-  accent: '#F1F5F9',
-  accentForeground: '#0F172A',
-
-  destructive: '#EF4444', // red-500
-  destructiveForeground: '#FFFFFF',
-
-  success: '#16A34A', // green-600
-  successForeground: '#FFFFFF',
-
-  warning: '#F59E0B', // amber-500
-  warningForeground: '#FFFFFF',
-
-  info: '#0284C7', // sky-600
-  infoForeground: '#FFFFFF',
-
-  border: '#E2E8F0', // slate-200
-  input: '#E2E8F0',
-  ring: '#0F766E',
-
-  status: {
-    pending: '#F59E0B',
-    approved: '#16A34A',
-    rejected: '#EF4444',
-    published: '#16A34A',
-    draft: '#64748B',
-    submitted: '#0284C7',
-    confirmed: '#16A34A',
-    cancelled: '#EF4444',
-  },
-} as const;
-
-// ─── Dark Colors ────────────────────────────────────────────────────
-
-export const darkColors = {
-  primary: '#14B8A6', // teal-500
-  primaryForeground: '#FFFFFF',
-
-  secondary: '#1E293B', // slate-800
-  secondaryForeground: '#F8FAFC', // slate-50
-
-  background: '#0B0F17',
-  foreground: '#F8FAFC',
-
-  card: '#111827',
-  cardForeground: '#F8FAFC',
-
-  popover: '#111827',
-  popoverForeground: '#F8FAFC',
-
-  muted: '#1E293B',
-  mutedForeground: '#94A3B8', // slate-400
-
-  accent: '#1E293B',
-  accentForeground: '#F8FAFC',
+  accent: '#EEF0EB',
+  accentForeground: '#111827',
 
   destructive: '#DC2626',
   destructiveForeground: '#FFFFFF',
 
-  success: '#15803D',
+  success: '#059669', // Verified Jade
   successForeground: '#FFFFFF',
 
-  warning: '#D97706',
+  warning: '#D97706', // Sunburst Amber
   warningForeground: '#FFFFFF',
 
-  info: '#0369A1',
+  info: '#1D4ED8',
   infoForeground: '#FFFFFF',
 
-  border: '#1E293B',
-  input: '#1E293B',
-  ring: '#14B8A6',
+  border: '#E2E5DD',
+  input: '#E2E5DD',
+  ring: '#1E40AF',
 
   status: {
     pending: '#D97706',
-    approved: '#15803D',
+    approved: '#059669',
     rejected: '#DC2626',
-    published: '#15803D',
-    draft: '#94A3B8',
-    submitted: '#0369A1',
-    confirmed: '#15803D',
+    published: '#059669',
+    draft: '#4B5563',
+    submitted: '#1D4ED8',
+    confirmed: '#059669',
     cancelled: '#DC2626',
   },
+} as const;
+
+// ─── Dark Colors (Ink Dark) ─────────────────────────────────────────
+
+export const darkColors = {
+  primary: '#60A5FA', // Cobalt Sky
+  primaryForeground: '#0E1117', // >= 7.4:1 contrast on #60A5FA
+
+  secondary: '#1F2630',
+  secondaryForeground: '#F8FAFC',
+
+  background: '#0E1117', // Ink Dark
+  foreground: '#F8FAFC',
+
+  card: '#161B22',
+  cardForeground: '#F8FAFC',
+
+  popover: '#161B22',
+  popoverForeground: '#F8FAFC',
+
+  muted: '#1F2630',
+  mutedForeground: '#94A3B8', // >= 6.7:1 on #161B22
+
+  accent: '#1F2630',
+  accentForeground: '#F8FAFC',
+
+  destructive: '#F87171',
+  destructiveForeground: '#0E1117',
+
+  success: '#34D399', // Verified Jade (dark)
+  successForeground: '#0E1117',
+
+  warning: '#FBBF24', // Sunburst Amber (dark)
+  warningForeground: '#0E1117',
+
+  info: '#38BDF8',
+  infoForeground: '#0E1117',
+
+  border: '#2D3542',
+  input: '#2D3542',
+  ring: '#60A5FA',
+
+  status: {
+    pending: '#FBBF24',
+    approved: '#34D399',
+    rejected: '#F87171',
+    published: '#34D399',
+    draft: '#94A3B8',
+    submitted: '#60A5FA',
+    confirmed: '#34D399',
+    cancelled: '#F87171',
+  },
+} as const;
+
+// ─── Tab Bar Colors (Dark Charcoal Glass Surface #18181B) ───────────
+
+export const tabBarColors = {
+  surface: '#18181B',
+  active: '#60A5FA', // >= 6.7:1 contrast on #18181B
+  inactive: '#94A3B8', // >= 6.9:1 contrast on #18181B
+  accentGlow: '#60A5FA',
 } as const;
 
 // ─── Typography ─────────────────────────────────────────────────────

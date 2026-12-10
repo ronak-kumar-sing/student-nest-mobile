@@ -1,13 +1,12 @@
-// Stays on mocks: the create-listing wizard is not wired to POST /v1/properties yet (see docs/mobile-plan.md §8).
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
   ScrollView,
-  StyleSheet,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -16,188 +15,325 @@ import {
   CheckCircle2,
   Sparkles,
   MapPin,
+  ShieldAlert,
 } from 'lucide-react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { getDB, MockProperty } from '@/api/mock/db';
 import { formatINR, rupeesToPaise } from '@/lib/money';
 import { toast } from '@/components/ui/toast';
 import { lightImpact, mediumImpact } from '@/lib/haptics';
+import { useThemeColors } from '@/theme/use-theme-colors';
+import { isHttpMode } from '@/api/mode';
+import { createIdempotencyKey } from '@/api/http';
+import { getErrorCode, getErrorMessage, isApiError } from '@/api/errors';
+import { useMyProfile, userMeToProfileViewModel } from '@/features/users';
+import {
+  useCreatePropertyMutation,
+  usePropertyActionMutation,
+  type CreatePropertyDto,
+} from '@/features/properties';
+import { cn } from '@/lib/cn';
 
-const AVAILABLE_AMENITIES = [
-  'WiFi',
-  'AC',
-  'Attached Washroom',
-  'Power Backup',
-  'Geyser',
-  'Washing Machine',
-  'CCTV',
-  'Biometric Entry',
-  'Food Included',
-  'Cleaning Service',
-  'Balcony',
-  'RO Water',
+type ApiRoomType = CreatePropertyDto['roomType'];
+type ApiAmenity = NonNullable<CreatePropertyDto['amenities']>[number];
+type ApiGenderPolicy = NonNullable<CreatePropertyDto['genderPolicy']>;
+type ApiFoodPlan = NonNullable<CreatePropertyDto['foodIncluded']>;
+
+const AMENITY_OPTIONS: { slug: ApiAmenity; label: string }[] = [
+  { slug: 'wifi', label: 'WiFi' },
+  { slug: 'ac', label: 'AC' },
+  { slug: 'attached_bathroom', label: 'Attached Bath' },
+  { slug: 'power_backup', label: 'Power Backup' },
+  { slug: 'geyser', label: 'Geyser' },
+  { slug: 'washing_machine', label: 'Washing Machine' },
+  { slug: 'cctv', label: 'CCTV' },
+  { slug: 'security_guard', label: 'Security Guard' },
+  { slug: 'housekeeping', label: 'Housekeeping' },
+  { slug: 'balcony', label: 'Balcony' },
+  { slug: 'study_table', label: 'Study Table' },
+  { slug: 'fridge', label: 'Fridge' },
+  { slug: 'parking', label: 'Parking' },
+  { slug: 'kitchen', label: 'Kitchen' },
 ];
 
-const ROOM_TYPES = [
-  { label: 'Single Room', value: 'single_room' },
-  { label: 'Double Sharing', value: 'double_sharing' },
+const ROOM_TYPES: { label: string; value: ApiRoomType }[] = [
+  { label: '1 RK / Single Room', value: '1rk' },
   { label: 'PG Accommodation', value: 'pg' },
-  { label: '1 BHK Studio', value: '1bhk' },
+  { label: 'Shared Room', value: 'shared_room' },
+  { label: 'Hostel', value: 'hostel' },
+  { label: '1 BHK Flat', value: '1bhk' },
   { label: '2 BHK Flat', value: '2bhk' },
+  { label: '3 BHK Flat', value: '3bhk' },
 ];
 
-const CITIES = ['Bengaluru', 'Indore', 'Pune'];
+const FOOD_OPTIONS: { label: string; value: ApiFoodPlan }[] = [
+  { label: 'No Food', value: 'none' },
+  { label: 'Breakfast', value: 'breakfast' },
+  { label: '2 Meals', value: 'two_meals' },
+  { label: '3 Meals', value: 'three_meals' },
+];
 
-const LOCALITIES: Record<string, string[]> = {
-  Bengaluru: ['Koramangala', 'HSR Layout', 'Indiranagar', 'BTM Layout', 'Whitefield'],
-  Indore: ['Vijay Nagar', 'Palasia', 'Bhawarkua', 'AB Road'],
-  Pune: ['Kothrud', 'Hinjewadi', 'Viman Nagar', 'Baner'],
-};
+interface CityConfig {
+  city: string;
+  state: string;
+  pincode: string;
+  geo: { lat: number; lng: number };
+  localities: string[];
+}
+
+const SEEDED_CITIES: CityConfig[] = [
+  {
+    city: 'Indore',
+    state: 'Madhya Pradesh',
+    pincode: '452010',
+    geo: { lat: 22.7532, lng: 75.8937 },
+    localities: ['Vijay Nagar', 'Palasia', 'Bhawarkua', 'AB Road', 'Geeta Bhawan'],
+  },
+  {
+    city: 'Bhopal',
+    state: 'Madhya Pradesh',
+    pincode: '462011',
+    geo: { lat: 23.2599, lng: 77.4126 },
+    localities: ['MP Nagar', 'Arera Colony', 'Kolar Road', 'Habibganj'],
+  },
+  {
+    city: 'Pune',
+    state: 'Maharashtra',
+    pincode: '411038',
+    geo: { lat: 18.5204, lng: 73.8567 },
+    localities: ['Kothrud', 'Hinjewadi', 'Viman Nagar', 'Baner', 'Aundh'],
+  },
+];
 
 export default function NewPropertyScreen() {
+  const colors = useThemeColors();
   const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  const { data: profileDto } = useMyProfile();
+  const profileVm = useMemo(
+    () => (profileDto ? userMeToProfileViewModel(profileDto) : null),
+    [profileDto],
+  );
+  const kycNotApproved =
+    isHttpMode('properties') && profileVm !== null && profileVm.kycStatus !== 'approved';
+
+  const createPropertyMutation = useCreatePropertyMutation();
+  const actOnPropertyMutation = usePropertyActionMutation();
 
   // Form State
   const [title, setTitle] = useState('');
-  const [roomType, setRoomType] = useState('single_room');
-  const [city, setCity] = useState('Bengaluru');
-  const [locality, setLocality] = useState('Koramangala');
-  const [address, setAddress] = useState('');
-  const [rentRupees, setRentRupees] = useState('14500');
-  const [depositRupees, setDepositRupees] = useState('29000');
-  const [maintenanceRupees, setMaintenanceRupees] = useState('1500');
-  const [genderPolicy, setGenderPolicy] = useState<'unisex' | 'male' | 'female'>('unisex');
-  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([
-    'WiFi',
-    'AC',
-    'Power Backup',
-    'RO Water',
-  ]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [description, setDescription] = useState('');
+  const [roomType, setRoomType] = useState<ApiRoomType>('pg');
+  const [capacityText, setCapacityText] = useState('4');
+  const [selectedCityIdx, setSelectedCityIdx] = useState(0);
+  const activeCity = SEEDED_CITIES[selectedCityIdx] ?? SEEDED_CITIES[0]!;
+  const [locality, setLocality] = useState(activeCity.localities[0]!);
+  const [line1, setLine1] = useState('');
+  const [pincode, setPincode] = useState(activeCity.pincode);
 
-  const toggleAmenity = (item: string) => {
+  const [rentRupees, setRentRupees] = useState('8500');
+  const [depositRupees, setDepositRupees] = useState('17000');
+  const [maintenanceRupees, setMaintenanceRupees] = useState('500');
+  const [genderPolicy, setGenderPolicy] = useState<ApiGenderPolicy>('any');
+  const [foodIncluded, setFoodIncluded] = useState<ApiFoodPlan>('none');
+  const [selectedAmenities, setSelectedAmenities] = useState<ApiAmenity[]>([
+    'wifi',
+    'ac',
+    'power_backup',
+  ]);
+
+  const isPerBed = roomType === 'pg' || roomType === 'hostel' || roomType === 'shared_room';
+
+  const toggleAmenity = (slug: ApiAmenity) => {
     lightImpact();
     setSelectedAmenities((prev) =>
-      prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]
+      prev.includes(slug) ? prev.filter((a) => a !== slug) : [...prev, slug],
     );
   };
 
   const handleNext = () => {
     mediumImpact();
     if (step === 1) {
-      if (!title.trim()) {
-        toast.error('Please enter a property title');
+      if (title.trim().length < 10) {
+        toast.error('Listing title must be at least 10 characters');
+        return;
+      }
+      if (description.trim().length < 50) {
+        toast.error('Description must be at least 50 characters');
+        return;
+      }
+      if (!line1.trim()) {
+        toast.error('Please enter the street address (hidden until booking approval)');
         return;
       }
       setStep(2);
     } else if (step === 2) {
       const rent = parseInt(rentRupees, 10);
-      if (isNaN(rent) || rent <= 0) {
-        toast.error('Please enter a valid monthly rent');
+      if (isNaN(rent) || rent < 500) {
+        toast.error('Monthly rent must be at least ₹500');
         return;
       }
       setStep(3);
     }
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
     mediumImpact();
-    setIsSubmitting(true);
+    const rent = parseInt(rentRupees, 10) || 8500;
+    const deposit = parseInt(depositRupees, 10) || rent * 2;
+    const maintenance = parseInt(maintenanceRupees, 10) || 0;
+    const parsedCap = Math.max(1, Math.min(200, parseInt(capacityText, 10) || 1));
 
-    const rentPaise = rupeesToPaise(parseInt(rentRupees, 10) || 12000);
-    const depositPaise = rupeesToPaise(parseInt(depositRupees, 10) || 24000);
-    const maintenancePaise = rupeesToPaise(parseInt(maintenanceRupees, 10) || 0);
-
-    const newProperty: MockProperty = {
-      id: `prop-${Date.now()}`,
+    const payload: CreatePropertyDto = {
       title: title.trim(),
-      rentPaise,
-      depositPaise,
-      maintenancePaise,
-      billsPaise: 0,
-      city,
-      locality,
-      address: address.trim() || `House #42, 5th Main, ${locality}, ${city}`,
+      description: description.trim(),
       roomType,
+      tenancyType: isPerBed ? 'per_bed' : 'whole_unit',
+      capacity: isPerBed ? parsedCap : 1,
       genderPolicy,
-      status: 'published',
-      ownerId: 'owner-1',
-      images: [
-        'https://images.unsplash.com/photo-1522770179533-24471fcdba45?w=800&auto=format&fit=crop&q=80',
-        'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80',
-      ],
+      rentPaise: rupeesToPaise(rent),
+      depositPaise: rupeesToPaise(deposit),
+      maintenancePaise: rupeesToPaise(maintenance),
+      foodIncluded,
+      minStayMonths: 1,
+      noticePeriodDays: 30,
+      showWhenFull: false,
+      availableFrom: new Date().toISOString().slice(0, 10),
+      address: {
+        line1: line1.trim(),
+        locality,
+        city: activeCity.city,
+        state: activeCity.state,
+        pincode: pincode.trim() || activeCity.pincode,
+      },
+      geo: activeCity.geo,
       amenities: selectedAmenities,
-      rating: 4.8,
-      reviewCount: 1,
-      nearbyColleges: [`${city} University`, 'Apex Engineering College'],
     };
 
-    // Save to mock database
-    const db = getDB();
-    db.properties.unshift(newProperty);
+    try {
+      const created = await createPropertyMutation.mutateAsync({
+        data: payload,
+        idempotencyKey: createIdempotencyKey(),
+      });
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      toast.success('Listing published! It is now live to students.');
+      try {
+        await actOnPropertyMutation.mutateAsync({
+          id: created.id,
+          action: { action: 'submit' },
+        });
+        toast.success('Listing submitted for review!');
+      } catch (submitErr: unknown) {
+        if (isApiError(submitErr) && submitErr.code === 'LISTING_INCOMPLETE') {
+          toast.info('Draft saved! Add at least 3 property photos to submit for review.');
+        } else {
+          toast.info('Listing saved as draft.');
+        }
+      }
+
       router.replace('/(owner)/(tabs)/listings');
-    }, 450);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(getErrorCode(err)));
+    }
   };
 
+  const isSubmitting = createPropertyMutation.isPending || actOnPropertyMutation.isPending;
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       {/* Top Header */}
-      <View style={styles.header}>
+      <View className="flex-row items-center justify-between border-b border-border bg-card px-4 py-3">
         <TouchableOpacity
-          onPress={() => (step > 1 ? setStep((prev) => (prev - 1) as any) : router.back())}
-          style={styles.backButton}
+          onPress={() => (step > 1 ? setStep((prev) => (prev - 1) as 1 | 2 | 3) : router.back())}
+          className="h-9 w-9 items-center justify-center rounded-full bg-muted"
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
-          <ArrowLeft size={18} color="#111827" />
+          <ArrowLeft size={18} color={colors.foreground} />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Add New Listing</Text>
-          <Text style={styles.stepIndicator}>Step {step} of 3</Text>
+        <View className="items-center">
+          <Text className="font-heading text-body text-foreground">Add New Listing</Text>
+          <Text className="font-body text-[11px] text-muted-foreground">Step {step} of 3</Text>
         </View>
-        <View style={{ width: 36 }} />
+        <View className="w-9" />
       </View>
 
       {/* Step Progress Bar */}
-      <View style={styles.progressBarTrack}>
-        <View style={[styles.progressBarFill, { width: `${(step / 3) * 100}%` }]} />
+      <View className="h-1 w-full bg-muted">
+        <View
+          style={{ width: `${(step / 3) * 100}%`, backgroundColor: colors.primary }}
+          className="h-full"
+        />
       </View>
 
+      {kycNotApproved && (
+        <View className="mx-4 mt-3 flex-row items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-warning/40 dark:bg-warning/15">
+          <ShieldAlert
+            size={16}
+            color={colors.warning === '#D97706' ? '#92400E' : colors.warning}
+          />
+          <Text className="flex-1 font-body text-xs text-amber-900 dark:text-warning">
+            Your owner KYC status is currently &ldquo;{profileVm?.kycStatus}&rdquo;. Approved owner KYC is required to publish listings on the backend.
+          </Text>
+        </View>
+      )}
+
       <KeyboardAwareScrollView
-        style={styles.content}
-        contentContainerStyle={styles.scrollContent}
+        className="flex-1"
+        contentContainerStyle={{ padding: 18, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
         bottomOffset={Platform.OS === 'ios' ? 70 : 40}
       >
         {/* STEP 1: Basic Information */}
         {step === 1 && (
-          <View>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Property Overview</Text>
-              <Text style={styles.sectionSubtitle}>
-                Enter the name, location, and room format for college students.
+          <View className="gap-4">
+            <View>
+              <Text className="font-heading text-h3 text-foreground">Property Overview</Text>
+              <Text className="mt-1 font-body text-xs text-muted-foreground">
+                Enter the listing title, description, room type, and seeded city location.
               </Text>
             </View>
 
             {/* Title */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Listing Title</Text>
+            <View>
+              <Text className="mb-1.5 font-body-semibold text-xs text-foreground">
+                Listing Title (min 10 chars)
+              </Text>
               <TextInput
-                style={styles.textInput}
-                placeholder="e.g. Modern Studio with Balcony near RV College"
-                placeholderTextColor="#9CA3AF"
+                className="h-12 rounded-xl border border-border bg-card px-3.5 font-body text-sm text-foreground"
+                placeholder="e.g. Sunny single room near IIPS, Vijay Nagar"
+                placeholderTextColor={colors.mutedForeground}
                 value={title}
                 onChangeText={setTitle}
+                maxLength={100}
+              />
+            </View>
+
+            {/* Description */}
+            <View>
+              <View className="mb-1.5 flex-row items-center justify-between">
+                <Text className="font-body-semibold text-xs text-foreground">
+                  Description (min 50 chars)
+                </Text>
+                <Text className="font-body text-[11px] text-muted-foreground">
+                  {description.trim().length}/50+
+                </Text>
+              </View>
+              <TextInput
+                className="min-h-[92px] rounded-xl border border-border bg-card p-3.5 font-body text-sm text-foreground"
+                placeholder="Describe furnishings, distance to campus, house environment, and included facilities..."
+                placeholderTextColor={colors.mutedForeground}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                maxLength={3000}
+                textAlignVertical="top"
               />
             </View>
 
             {/* Room Type Pills */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Room Category</Text>
-              <View style={styles.pillsRow}>
+            <View>
+              <Text className="mb-2 font-body-semibold text-xs text-foreground">Room Category</Text>
+              <View className="flex-row flex-wrap gap-2">
                 {ROOM_TYPES.map((rt) => {
                   const selected = roomType === rt.value;
                   return (
@@ -207,11 +343,17 @@ export default function NewPropertyScreen() {
                         lightImpact();
                         setRoomType(rt.value);
                       }}
-                      style={[styles.typePill, selected && styles.typePillSelected]}
+                      className={cn(
+                        'rounded-xl border px-3.5 py-2',
+                        selected ? 'border-primary bg-primary' : 'border-border bg-card',
+                      )}
                       activeOpacity={0.8}
                     >
                       <Text
-                        style={[styles.typePillText, selected && styles.typePillTextSelected]}
+                        className={cn(
+                          'font-body-medium text-xs',
+                          selected ? 'text-primary-foreground' : 'text-foreground',
+                        )}
                       >
                         {rt.label}
                       </Text>
@@ -221,27 +363,50 @@ export default function NewPropertyScreen() {
               </View>
             </View>
 
+            {isPerBed && (
+              <View>
+                <Text className="mb-1.5 font-body-semibold text-xs text-foreground">
+                  Total Beds / Capacity
+                </Text>
+                <TextInput
+                  className="h-12 rounded-xl border border-border bg-card px-3.5 font-body text-sm text-foreground"
+                  keyboardType="numeric"
+                  value={capacityText}
+                  onChangeText={(v) => setCapacityText(v.replace(/[^0-9]/g, ''))}
+                  placeholder="4"
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+            )}
+
             {/* City Selection */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>City</Text>
-              <View style={styles.pillsRow}>
-                {CITIES.map((c) => {
-                  const selected = city === c;
+            <View>
+              <Text className="mb-2 font-body-semibold text-xs text-foreground">City</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {SEEDED_CITIES.map((c, idx) => {
+                  const selected = idx === selectedCityIdx;
                   return (
                     <TouchableOpacity
-                      key={c}
+                      key={c.city}
                       onPress={() => {
                         lightImpact();
-                        setCity(c);
-                        setLocality(LOCALITIES[c]?.[0] || 'Center');
+                        setSelectedCityIdx(idx);
+                        setLocality(c.localities[0]!);
+                        setPincode(c.pincode);
                       }}
-                      style={[styles.cityPill, selected && styles.cityPillSelected]}
+                      className={cn(
+                        'rounded-xl border px-4 py-2',
+                        selected ? 'border-primary bg-primary' : 'border-border bg-card',
+                      )}
                       activeOpacity={0.8}
                     >
                       <Text
-                        style={[styles.cityPillText, selected && styles.cityPillTextSelected]}
+                        className={cn(
+                          'font-body-medium text-xs',
+                          selected ? 'text-primary-foreground' : 'text-foreground',
+                        )}
                       >
-                        {c}
+                        {c.city}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -250,40 +415,57 @@ export default function NewPropertyScreen() {
             </View>
 
             {/* Locality Selection */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Locality / Neighborhood</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.locScroll}>
-                {(LOCALITIES[city] || []).map((loc) => {
-                  const selected = locality === loc;
-                  return (
-                    <TouchableOpacity
-                      key={loc}
-                      onPress={() => {
-                        lightImpact();
-                        setLocality(loc);
-                      }}
-                      style={[styles.locPill, selected && styles.locPillSelected]}
-                      activeOpacity={0.8}
-                    >
-                      <MapPin size={12} color={selected ? '#FFFFFF' : '#6B7280'} style={{ marginRight: 4 }} />
-                      <Text style={[styles.locPillText, selected && styles.locPillTextSelected]}>
-                        {loc}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+            <View>
+              <Text className="mb-2 font-body-semibold text-xs text-foreground">
+                Locality / Neighborhood
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View className="flex-row gap-2">
+                  {activeCity.localities.map((loc) => {
+                    const selected = locality === loc;
+                    return (
+                      <TouchableOpacity
+                        key={loc}
+                        onPress={() => {
+                          lightImpact();
+                          setLocality(loc);
+                        }}
+                        className={cn(
+                          'flex-row items-center gap-1 rounded-xl border px-3 py-2',
+                          selected ? 'border-primary bg-primary' : 'border-border bg-card',
+                        )}
+                        activeOpacity={0.8}
+                      >
+                        <MapPin
+                          size={12}
+                          color={selected ? colors.primaryForeground : colors.mutedForeground}
+                        />
+                        <Text
+                          className={cn(
+                            'font-body-medium text-xs',
+                            selected ? 'text-primary-foreground' : 'text-foreground',
+                          )}
+                        >
+                          {loc}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               </ScrollView>
             </View>
 
             {/* Street Address */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Exact Address (Hidden until booked)</Text>
+            <View>
+              <Text className="mb-1.5 font-body-semibold text-xs text-foreground">
+                Exact Address Line 1 (Hidden until booking/tour confirmation)
+              </Text>
               <TextInput
-                style={styles.textInput}
-                placeholder="e.g. House #102, 3rd Cross Road, near Metro station"
-                placeholderTextColor="#9CA3AF"
-                value={address}
-                onChangeText={setAddress}
+                className="h-12 rounded-xl border border-border bg-card px-3.5 font-body text-sm text-foreground"
+                placeholder="e.g. 12, Shanti Nagar, Near College Gate 2"
+                placeholderTextColor={colors.mutedForeground}
+                value={line1}
+                onChangeText={setLine1}
               />
             </View>
           </View>
@@ -291,87 +473,134 @@ export default function NewPropertyScreen() {
 
         {/* STEP 2: Pricing & Policies */}
         {step === 2 && (
-          <View>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Rent & Terms</Text>
-              <Text style={styles.sectionSubtitle}>
+          <View className="gap-4">
+            <View>
+              <Text className="font-heading text-h3 text-foreground">Rent &amp; Terms</Text>
+              <Text className="mt-1 font-body text-xs text-muted-foreground">
                 Transparent pricing with 0% brokerage for verified college students.
               </Text>
             </View>
 
             {/* Monthly Rent Input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Monthly Rent (₹)</Text>
-              <View style={styles.priceInputWrap}>
-                <Text style={styles.currencyPrefix}>₹</Text>
+            <View>
+              <Text className="mb-1.5 font-body-semibold text-xs text-foreground">
+                Monthly Rent (₹)
+              </Text>
+              <View className="flex-row items-center rounded-xl border border-border bg-card px-3.5 py-2">
+                <Text className="mr-1.5 font-heading text-body text-foreground">₹</Text>
                 <TextInput
-                  style={styles.priceInput}
+                  className="flex-1 font-heading text-body text-foreground"
                   keyboardType="numeric"
                   value={rentRupees}
-                  onChangeText={setRentRupees}
-                  placeholder="12000"
-                  placeholderTextColor="#9CA3AF"
+                  onChangeText={(v) => setRentRupees(v.replace(/[^0-9]/g, ''))}
+                  placeholder="8500"
+                  placeholderTextColor={colors.mutedForeground}
                 />
-                <Text style={styles.perMonthText}>/ month</Text>
+                <Text className="font-body text-xs text-muted-foreground">/ month</Text>
               </View>
             </View>
 
             {/* Security Deposit Input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Security Deposit (₹)</Text>
-              <View style={styles.priceInputWrap}>
-                <Text style={styles.currencyPrefix}>₹</Text>
+            <View>
+              <Text className="mb-1.5 font-body-semibold text-xs text-foreground">
+                Security Deposit (₹)
+              </Text>
+              <View className="flex-row items-center rounded-xl border border-border bg-card px-3.5 py-2">
+                <Text className="mr-1.5 font-heading text-body text-foreground">₹</Text>
                 <TextInput
-                  style={styles.priceInput}
+                  className="flex-1 font-heading text-body text-foreground"
                   keyboardType="numeric"
                   value={depositRupees}
-                  onChangeText={setDepositRupees}
-                  placeholder="24000"
-                  placeholderTextColor="#9CA3AF"
+                  onChangeText={(v) => setDepositRupees(v.replace(/[^0-9]/g, ''))}
+                  placeholder="17000"
+                  placeholderTextColor={colors.mutedForeground}
                 />
-                <Text style={styles.perMonthText}>refundable</Text>
+                <Text className="font-body text-xs text-muted-foreground">refundable</Text>
               </View>
             </View>
 
             {/* Monthly Maintenance */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Maintenance / Utilities (₹)</Text>
-              <View style={styles.priceInputWrap}>
-                <Text style={styles.currencyPrefix}>₹</Text>
+            <View>
+              <Text className="mb-1.5 font-body-semibold text-xs text-foreground">
+                Monthly Maintenance (₹)
+              </Text>
+              <View className="flex-row items-center rounded-xl border border-border bg-card px-3.5 py-2">
+                <Text className="mr-1.5 font-heading text-body text-foreground">₹</Text>
                 <TextInput
-                  style={styles.priceInput}
+                  className="flex-1 font-heading text-body text-foreground"
                   keyboardType="numeric"
                   value={maintenanceRupees}
-                  onChangeText={setMaintenanceRupees}
-                  placeholder="1500"
-                  placeholderTextColor="#9CA3AF"
+                  onChangeText={(v) => setMaintenanceRupees(v.replace(/[^0-9]/g, ''))}
+                  placeholder="500"
+                  placeholderTextColor={colors.mutedForeground}
                 />
-                <Text style={styles.perMonthText}>/ month</Text>
+                <Text className="font-body text-xs text-muted-foreground">/ month</Text>
               </View>
             </View>
 
             {/* Gender Policy */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Gender Policy</Text>
-              <View style={styles.pillsRow}>
-                {(['unisex', 'male', 'female'] as const).map((gp) => {
-                  const selected = genderPolicy === gp;
-                  const label =
-                    gp === 'unisex' ? 'All / Unisex' : gp === 'male' ? 'Boys Only' : 'Girls Only';
+            <View>
+              <Text className="mb-2 font-body-semibold text-xs text-foreground">Gender Policy</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {(
+                  [
+                    { value: 'any', label: 'All / Co-ed' },
+                    { value: 'male_only', label: 'Boys Only' },
+                    { value: 'female_only', label: 'Girls Only' },
+                  ] as const
+                ).map((gp) => {
+                  const selected = genderPolicy === gp.value;
                   return (
                     <TouchableOpacity
-                      key={gp}
+                      key={gp.value}
                       onPress={() => {
                         lightImpact();
-                        setGenderPolicy(gp);
+                        setGenderPolicy(gp.value);
                       }}
-                      style={[styles.cityPill, selected && styles.cityPillSelected]}
-                      activeOpacity={0.8}
+                      className={cn(
+                        'rounded-xl border px-4 py-2',
+                        selected ? 'border-primary bg-primary' : 'border-border bg-card',
+                      )}
                     >
                       <Text
-                        style={[styles.cityPillText, selected && styles.cityPillTextSelected]}
+                        className={cn(
+                          'font-body-medium text-xs',
+                          selected ? 'text-primary-foreground' : 'text-foreground',
+                        )}
                       >
-                        {label}
+                        {gp.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Food Included */}
+            <View>
+              <Text className="mb-2 font-body-semibold text-xs text-foreground">Food Plan</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {FOOD_OPTIONS.map((f) => {
+                  const selected = foodIncluded === f.value;
+                  return (
+                    <TouchableOpacity
+                      key={f.value}
+                      onPress={() => {
+                        lightImpact();
+                        setFoodIncluded(f.value);
+                      }}
+                      className={cn(
+                        'rounded-xl border px-4 py-2',
+                        selected ? 'border-primary bg-primary' : 'border-border bg-card',
+                      )}
+                    >
+                      <Text
+                        className={cn(
+                          'font-body-medium text-xs',
+                          selected ? 'text-primary-foreground' : 'text-foreground',
+                        )}
+                      >
+                        {f.label}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -381,36 +610,44 @@ export default function NewPropertyScreen() {
           </View>
         )}
 
-        {/* STEP 3: Amenities & Final Review */}
+        {/* STEP 3: Amenities & Review */}
         {step === 3 && (
-          <View>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Amenities & Features</Text>
-              <Text style={styles.sectionSubtitle}>
-                Select the amenities provided in this room or property.
+          <View className="gap-4">
+            <View>
+              <Text className="font-heading text-h3 text-foreground">
+                Amenities &amp; Review
+              </Text>
+              <Text className="mt-1 font-body text-xs text-muted-foreground">
+                Select amenities available in your property before saving.
               </Text>
             </View>
 
-            {/* Amenities Grid */}
-            <View style={styles.amenitiesGrid}>
-              {AVAILABLE_AMENITIES.map((amenity) => {
-                const isSelected = selectedAmenities.includes(amenity);
+            <View className="flex-row flex-wrap gap-2">
+              {AMENITY_OPTIONS.map((amenity) => {
+                const isSelected = selectedAmenities.includes(amenity.slug);
                 return (
                   <TouchableOpacity
-                    key={amenity}
-                    onPress={() => toggleAmenity(amenity)}
-                    style={[styles.amenityCard, isSelected && styles.amenityCardSelected]}
+                    key={amenity.slug}
+                    onPress={() => toggleAmenity(amenity.slug)}
+                    className={cn(
+                      'w-[48%] flex-row items-center gap-2 rounded-xl border px-3 py-2.5',
+                      isSelected
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border bg-card',
+                    )}
                     activeOpacity={0.8}
                   >
                     <CheckCircle2
                       size={16}
-                      color={isSelected ? '#10B981' : '#D1D5DB'}
-                      style={{ marginRight: 6 }}
+                      color={isSelected ? colors.primary : colors.mutedForeground}
                     />
                     <Text
-                      style={[styles.amenityText, isSelected && styles.amenityTextSelected]}
+                      className={cn(
+                        'font-body-medium text-xs',
+                        isSelected ? 'text-primary' : 'text-foreground',
+                      )}
                     >
-                      {amenity}
+                      {amenity.label}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -418,35 +655,39 @@ export default function NewPropertyScreen() {
             </View>
 
             {/* Summary Review Card */}
-            <View style={styles.previewCard}>
-              <View style={styles.previewHeader}>
-                <Sparkles size={16} color="#059669" />
-                <Text style={styles.previewHeaderTitle}>Listing Summary</Text>
+            <View className="rounded-2xl border border-border bg-card p-4">
+              <View className="mb-2 flex-row items-center gap-1.5">
+                <Sparkles size={15} color={colors.success} />
+                <Text className="font-heading-semibold text-xs uppercase text-emerald-700 dark:text-success">
+                  Listing Summary
+                </Text>
               </View>
 
-              <Text style={styles.previewTitle} numberOfLines={1}>
+              <Text className="font-heading-semibold text-body text-foreground" numberOfLines={1}>
                 {title || 'New Student Nest Room'}
               </Text>
-              <Text style={styles.previewLoc}>
-                {locality}, {city} • {roomType.replace('_', ' ').toUpperCase()}
+              <Text className="mt-0.5 mb-3 font-body text-xs text-muted-foreground">
+                {locality}, {activeCity.city} • {roomType.toUpperCase()}
               </Text>
 
-              <View style={styles.previewPricingRow}>
+              <View className="flex-row justify-between border-t border-border pt-3">
                 <View>
-                  <Text style={styles.previewPriceLabel}>Monthly Rent</Text>
-                  <Text style={styles.previewPriceValue}>
+                  <Text className="font-body text-[11px] text-muted-foreground">Monthly Rent</Text>
+                  <Text className="font-heading-semibold text-sm text-foreground">
                     {formatINR(rupeesToPaise(parseInt(rentRupees, 10) || 0))}
                   </Text>
                 </View>
                 <View>
-                  <Text style={styles.previewPriceLabel}>Deposit</Text>
-                  <Text style={styles.previewPriceValue}>
+                  <Text className="font-body text-[11px] text-muted-foreground">Deposit</Text>
+                  <Text className="font-heading-semibold text-sm text-foreground">
                     {formatINR(rupeesToPaise(parseInt(depositRupees, 10) || 0))}
                   </Text>
                 </View>
                 <View>
-                  <Text style={styles.previewPriceLabel}>Amenities</Text>
-                  <Text style={styles.previewPriceValue}>{selectedAmenities.length} items</Text>
+                  <Text className="font-body text-[11px] text-muted-foreground">Amenities</Text>
+                  <Text className="font-heading-semibold text-sm text-foreground">
+                    {selectedAmenities.length} selected
+                  </Text>
                 </View>
               </View>
             </View>
@@ -455,319 +696,39 @@ export default function NewPropertyScreen() {
       </KeyboardAwareScrollView>
 
       {/* Sticky Bottom Actions */}
-      <View style={styles.footerBar}>
+      <View className="border-t border-border bg-card p-4">
         {step < 3 ? (
           <TouchableOpacity
             onPress={handleNext}
-            style={styles.primaryButton}
+            className="h-12 items-center justify-center rounded-xl bg-primary"
             activeOpacity={0.85}
           >
-            <Text style={styles.primaryButtonText}>Continue</Text>
+            <Text className="font-heading-semibold text-sm text-primary-foreground">
+              Continue
+            </Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            onPress={handlePublish}
+            onPress={() => {
+              void handlePublish();
+            }}
             disabled={isSubmitting}
-            style={[styles.primaryButton, { backgroundColor: '#10B981' }]}
+            className={cn(
+              'h-12 flex-row items-center justify-center rounded-xl bg-primary',
+              isSubmitting && 'opacity-60',
+            )}
             activeOpacity={0.85}
           >
-            <Text style={styles.primaryButtonText}>
-              {isSubmitting ? 'Publishing...' : 'Publish Listing'}
-            </Text>
+            {isSubmitting ? (
+              <ActivityIndicator size="small" color={colors.primaryForeground} />
+            ) : (
+              <Text className="font-heading-semibold text-sm text-primary-foreground">
+                Save &amp; Submit Listing
+              </Text>
+            )}
           </TouchableOpacity>
         )}
       </View>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#F7F7F2',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EBEAE3',
-    backgroundColor: '#FFFFFF',
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F3F4F6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: {
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontFamily: 'PlusJakartaSans_700Bold',
-    color: '#111827',
-  },
-  stepIndicator: {
-    fontSize: 11,
-    fontFamily: 'Inter_500Medium',
-    color: '#6B7280',
-    marginTop: 1,
-  },
-  progressBarTrack: {
-    height: 3,
-    backgroundColor: '#E5E7EB',
-    width: '100%',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: '#111827',
-  },
-  content: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 18,
-    paddingBottom: 40,
-  },
-  sectionHeader: {
-    marginBottom: 20,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontFamily: 'PlusJakartaSans_700Bold',
-    color: '#111827',
-  },
-  sectionSubtitle: {
-    fontSize: 13,
-    fontFamily: 'Inter_400Regular',
-    color: '#6B7280',
-    marginTop: 3,
-    lineHeight: 18,
-  },
-  inputGroup: {
-    marginBottom: 18,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontFamily: 'Inter_600SemiBold',
-    color: '#374151',
-    marginBottom: 6,
-  },
-  textInput: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 14,
-    fontFamily: 'Inter_400Regular',
-    color: '#111827',
-  },
-  pillsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  typePill: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  typePillSelected: {
-    backgroundColor: '#18191E',
-    borderColor: '#18191E',
-  },
-  typePillText: {
-    fontSize: 12.5,
-    fontFamily: 'Inter_500Medium',
-    color: '#4B5563',
-  },
-  typePillTextSelected: {
-    color: '#FFFFFF',
-    fontFamily: 'Inter_600SemiBold',
-  },
-  cityPill: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  cityPillSelected: {
-    backgroundColor: '#18191E',
-    borderColor: '#18191E',
-  },
-  cityPillText: {
-    fontSize: 13,
-    fontFamily: 'Inter_500Medium',
-    color: '#4B5563',
-  },
-  cityPillTextSelected: {
-    color: '#FFFFFF',
-    fontFamily: 'Inter_600SemiBold',
-  },
-  locScroll: {
-    flexDirection: 'row',
-  },
-  locPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 9,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginRight: 8,
-  },
-  locPillSelected: {
-    backgroundColor: '#18191E',
-    borderColor: '#18191E',
-  },
-  locPillText: {
-    fontSize: 12,
-    fontFamily: 'Inter_500Medium',
-    color: '#4B5563',
-  },
-  locPillTextSelected: {
-    color: '#FFFFFF',
-    fontFamily: 'Inter_600SemiBold',
-  },
-  priceInputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  currencyPrefix: {
-    fontSize: 16,
-    fontFamily: 'PlusJakartaSans_700Bold',
-    color: '#111827',
-    marginRight: 6,
-  },
-  priceInput: {
-    flex: 1,
-    fontSize: 16,
-    fontFamily: 'PlusJakartaSans_700Bold',
-    color: '#111827',
-    paddingVertical: 6,
-  },
-  perMonthText: {
-    fontSize: 12,
-    fontFamily: 'Inter_500Medium',
-    color: '#9CA3AF',
-  },
-  amenitiesGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 20,
-  },
-  amenityCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    width: '48%',
-  },
-  amenityCardSelected: {
-    borderColor: '#10B981',
-    backgroundColor: '#ECFDF5',
-  },
-  amenityText: {
-    fontSize: 12,
-    fontFamily: 'Inter_500Medium',
-    color: '#4B5563',
-  },
-  amenityTextSelected: {
-    color: '#065F46',
-    fontFamily: 'Inter_600SemiBold',
-  },
-  previewCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginTop: 8,
-  },
-  previewHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  previewHeaderTitle: {
-    fontSize: 11,
-    fontFamily: 'PlusJakartaSans_700Bold',
-    color: '#059669',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  previewTitle: {
-    fontSize: 16,
-    fontFamily: 'PlusJakartaSans_700Bold',
-    color: '#111827',
-  },
-  previewLoc: {
-    fontSize: 12,
-    fontFamily: 'Inter_500Medium',
-    color: '#6B7280',
-    marginTop: 2,
-    marginBottom: 12,
-  },
-  previewPricingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    paddingTop: 12,
-  },
-  previewPriceLabel: {
-    fontSize: 11,
-    fontFamily: 'Inter_500Medium',
-    color: '#9CA3AF',
-  },
-  previewPriceValue: {
-    fontSize: 14,
-    fontFamily: 'PlusJakartaSans_700Bold',
-    color: '#111827',
-    marginTop: 2,
-  },
-  footerBar: {
-    padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#EBEAE3',
-    backgroundColor: '#FFFFFF',
-  },
-  primaryButton: {
-    backgroundColor: '#18191E',
-    height: 50,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontFamily: 'PlusJakartaSans_700Bold',
-  },
-});

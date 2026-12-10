@@ -88,6 +88,7 @@ export const mockSearchApi: SearchApi = {
     const roomTypeParam = params?.roomType;
     const genderPolicyParam = params?.genderPolicy ? String(params.genderPolicy) : undefined;
     const sortParam = params?.sort ? String(params.sort) : 'relevance';
+    const hasNear = Boolean(params?.near);
     const limit = typeof params?.limit === 'number' ? params.limit : 20;
     const cursor = typeof params?.cursor === 'string' ? params.cursor : undefined;
 
@@ -139,6 +140,16 @@ export const mockSearchApi: SearchApi = {
       });
     }
 
+    if (params?.food === 'included') {
+      filtered = filtered.filter((p) =>
+        p.amenities.some((a) => a.toLowerCase().includes('food')),
+      );
+    } else if (params?.food === 'none') {
+      filtered = filtered.filter(
+        (p) => !p.amenities.some((a) => a.toLowerCase().includes('food')),
+      );
+    }
+
     // Sort
     if (sortParam === 'rent_asc') {
       filtered.sort((a, b) => a.rentPaise - b.rentPaise);
@@ -148,6 +159,12 @@ export const mockSearchApi: SearchApi = {
       filtered.sort((a, b) => b.rating - a.rating);
     } else if (sortParam === 'newest') {
       filtered.sort((a, b) => b.id.localeCompare(a.id));
+    } else if (sortParam === 'distance') {
+      filtered.sort((a, b) => {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return (numA % 7) - (numB % 7);
+      });
     }
 
     const total = filtered.length;
@@ -157,7 +174,14 @@ export const mockSearchApi: SearchApi = {
     const nextCursor = hasMore ? encodeCursor(offset + limit) : null;
 
     return {
-      items: paged.map((p) => mockPropertyToRoomCardDto(p)),
+      items: paged.map((p) => {
+        const card = mockPropertyToRoomCardDto(p);
+        if (hasNear) {
+          const num = parseInt(p.id.replace(/\D/g, ''), 10) || 1;
+          card.distanceKm = Number((0.4 + (num % 7) * 0.5).toFixed(1));
+        }
+        return card;
+      }),
       nextCursor,
       hasMore,
       total,

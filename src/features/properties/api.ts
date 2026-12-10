@@ -1,6 +1,6 @@
-import { http, type Page, type QueryValue } from '@/api/http';
+import { createIdempotencyKey, http, type Page, type QueryValue } from '@/api/http';
 import { bindTransport } from '@/api/transport';
-import { getDB } from '@/api/mock/db';
+import { getDB, type MockProperty } from '@/api/mock/db';
 import { simulateLatency } from '@/api/mock/latency';
 import { createMockError, getInjectedError, shouldInjectError } from '@/api/mock/errors';
 import { ErrorCodes } from '@/api/errors';
@@ -9,7 +9,12 @@ import {
   mockPropertyToOwnerDto,
   mockPropertyToPublicDto,
 } from '@/api/mock/adapters';
-import type { PropertyOwnerDto, PropertyPublicDto } from './types';
+import type {
+  CreatePropertyDto,
+  PropertyActionDto,
+  PropertyOwnerDto,
+  PropertyPublicDto,
+} from './types';
 
 export interface PropertiesApi {
   getProperty(id: string, signal?: AbortSignal): Promise<PropertyPublicDto>;
@@ -17,6 +22,16 @@ export interface PropertiesApi {
     params?: { status?: string; cursor?: string | null; limit?: number },
     signal?: AbortSignal,
   ): Promise<Page<PropertyOwnerDto>>;
+  createProperty(
+    input: CreatePropertyDto,
+    idempotencyKey?: string,
+    signal?: AbortSignal,
+  ): Promise<PropertyOwnerDto>;
+  actOnProperty(
+    id: string,
+    action: PropertyActionDto,
+    signal?: AbortSignal,
+  ): Promise<PropertyOwnerDto>;
 }
 
 // ─── HTTP Implementation ────────────────────────────────────────────
@@ -50,6 +65,25 @@ export const httpPropertiesApi: PropertiesApi = {
       nextCursor,
       hasMore: response.hasMore,
     };
+  },
+
+  async createProperty(input, idempotencyKey, signal) {
+    return http.post<PropertyOwnerDto>('/v1/properties', input, {
+      idempotencyKey: idempotencyKey ?? createIdempotencyKey(),
+      signal,
+      auth: 'required',
+    });
+  },
+
+  async actOnProperty(id, action, signal) {
+    return http.post<PropertyOwnerDto>(
+      `/v1/properties/${encodeURIComponent(id)}/actions`,
+      action,
+      {
+        signal,
+        auth: 'required',
+      },
+    );
   },
 };
 
@@ -113,6 +147,69 @@ export const mockPropertiesApi: PropertiesApi = {
       nextCursor,
       hasMore,
     };
+  },
+
+  async createProperty(input, _idempotencyKey, _signal) {
+    await simulateLatency();
+    if (shouldInjectError()) {
+      throw getInjectedError();
+    }
+
+    const db = getDB();
+    const ownerId = getMockCurrentUserId('owner');
+    const newProperty: MockProperty = {
+      id: `prop-${Date.now()}`,
+      title: input.title,
+      rentPaise: input.rentPaise,
+      depositPaise: input.depositPaise ?? input.rentPaise * 2,
+      maintenancePaise: input.maintenancePaise ?? 0,
+      billsPaise: 0,
+      city: input.address.city,
+      locality: input.address.locality,
+      address: input.address.line1,
+      roomType: input.roomType,
+      genderPolicy:
+        input.genderPolicy === 'male_only'
+          ? 'male'
+          : input.genderPolicy === 'female_only'
+            ? 'female'
+            : 'unisex',
+      status: 'draft',
+      ownerId,
+      images: [],
+      amenities: input.amenities ?? [],
+      rating: 0,
+      reviewCount: 0,
+      nearbyColleges: (input.nearby ?? []).map((n) => n.name),
+    };
+
+    db.properties.unshift(newProperty);
+    return mockPropertyToOwnerDto(newProperty);
+  },
+
+  async actOnProperty(id, action, _signal) {
+    await simulateLatency();
+    if (shouldInjectError()) {
+      throw getInjectedError();
+    }
+
+    const db = getDB();
+    const property = db.properties.find((p) => p.id === id);
+    if (!property) {
+      throw createMockError(404, ErrorCodes.NOT_FOUND, 'Property not found');
+    }
+
+    if (action.action === 'submit') {
+      property.status = 'pending_review';
+    } else if (action.action === 'withdraw') {
+      property.status = 'draft';
+    } else if (action.action === 'resume') {
+      property.status = 'published';
+    } else if (action.action === 'pause') {
+      property.status = 'archived';
+    }
+
+    return mockPropertyToOwnerDto(property);
   },
 };
 

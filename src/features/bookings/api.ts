@@ -4,14 +4,27 @@ import { addBooking as addBookingDb, getDB, updateBookingStatus } from '@/api/mo
 import { simulateLatency } from '@/api/mock/latency';
 import { createMockError, getInjectedError, shouldInjectError } from '@/api/mock/errors';
 import { ErrorCodes } from '@/api/errors';
-import { getMockCurrentUserId, mockBookingToBookingDto } from '@/api/mock/adapters';
-import type { BookingActionDto, BookingDto, CreateBookingDto } from './types';
+import {
+  getMockCurrentUserId,
+  mockBookingToBookingDto,
+  mockUserToPublicUserDto,
+} from '@/api/mock/adapters';
+import type {
+  BookingActionDto,
+  BookingDto,
+  CreateBookingDto,
+  OwnerBookingDto,
+} from './types';
 
 export interface BookingsApi {
   getBookings(
     params?: { status?: string; cursor?: string | null; limit?: number },
     signal?: AbortSignal,
   ): Promise<Page<BookingDto>>;
+  getOwnerBookings(
+    params?: { status?: string; propertyId?: string; cursor?: string | null; limit?: number },
+    signal?: AbortSignal,
+  ): Promise<Page<OwnerBookingDto>>;
   getBooking(id: string, signal?: AbortSignal): Promise<BookingDto>;
   createBooking(
     input: CreateBookingDto,
@@ -32,6 +45,30 @@ export const httpBookingsApi: BookingsApi = {
     const response = await http.get<Page<BookingDto>>('/v1/bookings', {
       query: {
         status: params?.status ?? undefined,
+        cursor: params?.cursor ?? undefined,
+        limit: params?.limit ?? undefined,
+      } as Record<string, QueryValue>,
+      signal,
+      auth: 'required',
+    });
+
+    const nextCursor =
+      typeof response.nextCursor === 'string'
+        ? response.nextCursor
+        : null;
+
+    return {
+      items: response.items,
+      nextCursor,
+      hasMore: response.hasMore,
+    };
+  },
+
+  async getOwnerBookings(params, signal) {
+    const response = await http.get<Page<OwnerBookingDto>>('/v1/owners/bookings', {
+      query: {
+        status: params?.status ?? undefined,
+        propertyId: params?.propertyId ?? undefined,
         cursor: params?.cursor ?? undefined,
         limit: params?.limit ?? undefined,
       } as Record<string, QueryValue>,
@@ -116,6 +153,60 @@ export const mockBookingsApi: BookingsApi = {
 
     return {
       items: paged.map((b) => mockBookingToBookingDto(b)),
+      nextCursor,
+      hasMore,
+    };
+  },
+
+  async getOwnerBookings(params, _signal) {
+    await simulateLatency();
+    if (shouldInjectError()) {
+      throw getInjectedError();
+    }
+
+    const db = getDB();
+    const currentOwnerId = getMockCurrentUserId('owner');
+    let ownerBookings = db.bookings.filter((b) => b.ownerId === currentOwnerId);
+
+    if (params?.status) {
+      ownerBookings = ownerBookings.filter((b) => b.status === params.status);
+    }
+    if (params?.propertyId) {
+      ownerBookings = ownerBookings.filter((b) => b.propertyId === params.propertyId);
+    }
+
+    const limit = params?.limit ?? 20;
+    const offset = decodeCursor(params?.cursor);
+    const total = ownerBookings.length;
+    const paged = ownerBookings.slice(offset, offset + limit);
+    const hasMore = offset + limit < total;
+    const nextCursor = hasMore ? encodeCursor(offset + limit) : null;
+
+    return {
+      items: paged.map((b) => {
+        const base = mockBookingToBookingDto(b);
+        const studentUser = db.users.find((u) => u.id === b.studentId);
+        const studentPublic = mockUserToPublicUserDto(studentUser) ?? {
+          id: b.studentId,
+          displayName: 'Student Resident',
+          avatarUrl: null,
+          role: 'student' as const,
+          memberSince: '2026-01-01T00:00:00.000Z',
+        };
+        const completedCount = db.bookings.filter(
+          (other) => other.studentId === b.studentId && other.status === 'completed',
+        ).length;
+        return {
+          ...base,
+          student: studentPublic,
+          studentSignals: {
+            phoneVerified: Boolean(studentUser?.phoneVerified ?? studentUser?.phone),
+            emailVerified: true,
+            memberSince: '2026-01-01T00:00:00.000Z',
+            completedBookings: completedCount,
+          },
+        };
+      }),
       nextCursor,
       hasMore,
     };
@@ -210,7 +301,15 @@ export const mockBookingsApi: BookingsApi = {
     }
 
     const currentUserId = getMockCurrentUserId('student');
-    const validStatus = action.action as typeof booking.status;
+    const actionToStatus: Record<BookingActionDto['action'], typeof booking.status> = {
+      approve: 'approved',
+      reject: 'rejected',
+      withdraw: 'cancelled',
+      cancel: 'cancelled',
+      check_in: 'checked_in',
+      complete: 'completed',
+    };
+    const validStatus = actionToStatus[action.action] ?? booking.status;
     updateBookingStatus(id, validStatus, currentUserId, action.note);
 
     const updated = db.bookings.find((b) => b.id === id)!;

@@ -167,7 +167,7 @@ export function ProfileScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 132 }}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}

@@ -12,8 +12,8 @@ const badgeVariants = cva('items-center justify-center self-start rounded-full p
       secondary: 'bg-secondary',
       destructive: 'bg-destructive',
       outline: 'border border-border bg-transparent',
-      success: 'bg-success',
-      warning: 'bg-warning',
+      success: 'bg-emerald-700 dark:bg-success',
+      warning: 'border border-amber-300 bg-amber-100 dark:border-warning/40 dark:bg-warning/20',
       info: 'bg-info',
     },
   },
@@ -29,8 +29,8 @@ const badgeTextVariants = cva('font-body-semibold text-xs', {
       secondary: 'text-secondary-foreground',
       destructive: 'text-destructive-foreground',
       outline: 'text-foreground',
-      success: 'text-success-foreground',
-      warning: 'text-warning-foreground',
+      success: 'text-white dark:text-success-foreground',
+      warning: 'text-amber-900 dark:text-warning',
       info: 'text-info-foreground',
     },
   },
@@ -53,12 +53,6 @@ interface BadgeProps extends BadgeVariantProps {
 
 /**
  * Small pill-shaped badge for status labels and counts.
- *
- * @example
- * ```tsx
- * <Badge variant="success">Active</Badge>
- * <Badge variant="warning">Pending</Badge>
- * ```
  */
 function Badge({ children, variant, className, textClassName }: BadgeProps) {
   return (

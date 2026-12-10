@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { View, Text, TouchableOpacity, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -21,14 +21,16 @@ import { ErrorState } from '@/components/common/error-state';
 import { useThemeColors } from '@/theme/use-theme-colors';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { getErrorCode } from '@/api/errors';
+import { flattenPages } from '@/api/pagination';
 import {
   useRoommateProfile,
   useRoommateMatches,
+  useInfiniteRoommateRequests,
   useSetRoommateProfileActive,
   useSendRoommateRequest,
 } from '../queries';
 import { matchDtoToCardViewModel } from '../mappers';
-import { MatchCard } from '../components/match-card';
+import { MatchCard, type MatchRequestStatus } from '../components/match-card';
 import { MatchCardSkeleton } from '../components/match-card-skeleton';
 import { SendRequestSheet } from '../components/send-request-sheet';
 import type { RoommateMatchCardViewModel } from '../types';
@@ -56,6 +58,15 @@ export function RoommatesScreen() {
     isRefetching: isMatchesRefetching,
   } = useRoommateMatches(isProfileActive);
 
+  // Reconcile match buttons against outgoing sent requests & accepted connections
+  const { data: outgoingData, refetch: refetchOutgoing } = useInfiniteRoommateRequests(
+    'outgoing',
+    undefined,
+    isProfileActive,
+  );
+  const { data: incomingAcceptedData, refetch: refetchIncomingAccepted } =
+    useInfiniteRoommateRequests('incoming', 'accepted', isProfileActive);
+
   const setActiveMutation = useSetRoommateProfileActive();
   const sendRequestMutation = useSendRoommateRequest();
 
@@ -63,6 +74,8 @@ export function RoommatesScreen() {
     void refetchProfile();
     if (isProfileActive) {
       void refetchMatches();
+      void refetchOutgoing();
+      void refetchIncomingAccepted();
     }
   });
 
@@ -84,6 +97,25 @@ export function RoommatesScreen() {
     sheetRef.current?.close();
     setSelectedStudent(null);
   };
+
+  const requestStatusByCandidateId = useMemo(() => {
+    const map = new Map<string, MatchRequestStatus>();
+    const outgoingItems = flattenPages(outgoingData?.pages);
+    for (const req of outgoingItems) {
+      if (req.status === 'accepted') {
+        map.set(req.toUid, 'connected');
+      } else if (req.status === 'pending' && map.get(req.toUid) !== 'connected') {
+        map.set(req.toUid, 'requested');
+      }
+    }
+    const incomingAccepted = flattenPages(incomingAcceptedData?.pages);
+    for (const req of incomingAccepted) {
+      if (req.status === 'accepted') {
+        map.set(req.fromUid, 'connected');
+      }
+    }
+    return map;
+  }, [outgoingData?.pages, incomingAcceptedData?.pages]);
 
   const matchCardViewModels = (matchesData?.items ?? []).map(matchDtoToCardViewModel);
 
@@ -203,7 +235,7 @@ export function RoommatesScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="flex-1">
         {/* Header */}
-        <View className="border-b border-border/40 px-4 pb-3 pt-2">
+        <View className="border-b border-border/60 bg-card px-4 pb-3 pt-2">
           <View className="flex-row items-center justify-between">
             <Text className="font-heading text-h2 text-foreground">
               {t('roommates.title', 'Roommates')}
@@ -213,11 +245,11 @@ export function RoommatesScreen() {
               {/* Requests button */}
               <TouchableOpacity
                 onPress={() => router.push('/(student)/roommate-requests')}
-                className="flex-row items-center rounded-lg bg-secondary px-2.5 py-1.5"
+                className="flex-row items-center gap-1.5 rounded-lg bg-secondary px-2.5 py-1.5"
                 accessibilityRole="button"
                 accessibilityLabel={t('roommates.requests', 'Requests')}
               >
-                <Inbox size={15} color={colors.foreground} className="mr-1" />
+                <Inbox size={15} color={colors.foreground} />
                 <Text className="font-body-semibold text-xs text-foreground">
                   {t('roommates.requests', 'Requests')}
                 </Text>
@@ -309,17 +341,29 @@ export function RoommatesScreen() {
             renderItem={({ item }) => (
               <MatchCard
                 item={item}
+                requestStatus={requestStatusByCandidateId.get(item.id) ?? 'none'}
                 onRequestPress={handleRequestPress}
+                onConnectedPress={() => router.push('/(student)/roommate-requests')}
                 isSending={sendRequestMutation.isPending && selectedStudent?.id === item.id}
               />
             )}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ padding: 16, paddingBottom: 110 }}
+            ListHeaderComponent={
+              <View className="mb-3 flex-row items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5">
+                <Lock size={14} color={colors.primary} />
+                <Text className="flex-1 font-body text-xs text-muted-foreground">
+                  Contact details stay private until both students accept a request.
+                </Text>
+              </View>
+            }
             refreshControl={
               <RefreshControl
                 refreshing={isMatchesRefetching}
                 onRefresh={() => {
                   void refetchMatches();
+                  void refetchOutgoing();
+                  void refetchIncomingAccepted();
                 }}
                 tintColor={colors.primary}
                 colors={[colors.primary]}

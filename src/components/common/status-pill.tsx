@@ -10,128 +10,149 @@ import {
   LucideIcon,
 } from 'lucide-react-native';
 import { cn } from '@/lib/cn';
-import { colors } from '@/theme/tokens';
+import { useThemeColors, type ThemeColors } from '@/theme/use-theme-colors';
 
 interface StatusConfig {
   label: string;
   badgeClass: string;
   textClass: string;
   icon: LucideIcon;
-  iconColor: string;
+  getColor: (colors: ThemeColors) => string;
 }
 
 const STATUS_CONFIGS: Record<string, StatusConfig> = {
   pending: {
     label: 'Pending',
-    badgeClass: 'bg-warning/15 border-warning/30',
-    textClass: 'text-warning',
+    badgeClass: 'bg-amber-50 border-amber-300 dark:bg-warning/15 dark:border-warning/40',
+    textClass: 'text-amber-900 dark:text-warning',
     icon: Clock,
-    iconColor: colors.warning,
+    getColor: (c) => (c.warning === '#D97706' ? '#92400E' : c.warning),
+  },
+  requested: {
+    label: 'Requested',
+    badgeClass: 'bg-amber-50 border-amber-300 dark:bg-warning/15 dark:border-warning/40',
+    textClass: 'text-amber-900 dark:text-warning',
+    icon: Clock,
+    getColor: (c) => (c.warning === '#D97706' ? '#92400E' : c.warning),
   },
   pending_review: {
     label: 'Under Review',
-    badgeClass: 'bg-warning/15 border-warning/30',
-    textClass: 'text-warning',
+    badgeClass: 'bg-amber-50 border-amber-300 dark:bg-warning/15 dark:border-warning/40',
+    textClass: 'text-amber-900 dark:text-warning',
     icon: Clock,
-    iconColor: colors.warning,
+    getColor: (c) => (c.warning === '#D97706' ? '#92400E' : c.warning),
   },
   approved: {
     label: 'Approved',
-    badgeClass: 'bg-success/15 border-success/30',
-    textClass: 'text-success',
+    badgeClass: 'bg-emerald-50 border-emerald-300 dark:bg-success/15 dark:border-success/40',
+    textClass: 'text-emerald-800 dark:text-success',
     icon: CheckCircle2,
-    iconColor: colors.success,
+    getColor: (c) => (c.success === '#059669' ? '#065F46' : c.success),
   },
   published: {
     label: 'Published',
-    badgeClass: 'bg-success/15 border-success/30',
-    textClass: 'text-success',
+    badgeClass: 'bg-emerald-50 border-emerald-300 dark:bg-success/15 dark:border-success/40',
+    textClass: 'text-emerald-800 dark:text-success',
     icon: CheckCircle2,
-    iconColor: colors.success,
+    getColor: (c) => (c.success === '#059669' ? '#065F46' : c.success),
   },
   confirmed: {
     label: 'Confirmed',
-    badgeClass: 'bg-success/15 border-success/30',
-    textClass: 'text-success',
+    badgeClass: 'bg-emerald-50 border-emerald-300 dark:bg-success/15 dark:border-success/40',
+    textClass: 'text-emerald-800 dark:text-success',
     icon: CheckCircle2,
-    iconColor: colors.success,
+    getColor: (c) => (c.success === '#059669' ? '#065F46' : c.success),
   },
   rejected: {
     label: 'Rejected',
     badgeClass: 'bg-destructive/15 border-destructive/30',
     textClass: 'text-destructive',
     icon: XCircle,
-    iconColor: colors.destructive,
+    getColor: (c) => c.destructive,
+  },
+  declined: {
+    label: 'Declined',
+    badgeClass: 'bg-destructive/15 border-destructive/30',
+    textClass: 'text-destructive',
+    icon: XCircle,
+    getColor: (c) => c.destructive,
   },
   cancelled: {
     label: 'Cancelled',
     badgeClass: 'bg-destructive/15 border-destructive/30',
     textClass: 'text-destructive',
     icon: XCircle,
-    iconColor: colors.destructive,
+    getColor: (c) => c.destructive,
+  },
+  no_show: {
+    label: 'No Show',
+    badgeClass: 'bg-destructive/15 border-destructive/30',
+    textClass: 'text-destructive',
+    icon: XCircle,
+    getColor: (c) => c.destructive,
   },
   draft: {
     label: 'Draft',
     badgeClass: 'bg-muted border-border',
     textClass: 'text-muted-foreground',
     icon: FileEdit,
-    iconColor: colors.mutedForeground,
+    getColor: (c) => c.mutedForeground,
   },
   submitted: {
     label: 'Submitted',
-    badgeClass: 'bg-info/15 border-info/30',
-    textClass: 'text-info',
+    badgeClass: 'bg-primary/10 border-primary/30',
+    textClass: 'text-primary',
     icon: Send,
-    iconColor: colors.info,
+    getColor: (c) => c.primary,
   },
   paused: {
     label: 'Paused',
     badgeClass: 'bg-muted border-border',
     textClass: 'text-muted-foreground',
     icon: Clock,
-    iconColor: colors.mutedForeground,
+    getColor: (c) => c.mutedForeground,
   },
   suspended: {
     label: 'Suspended',
     badgeClass: 'bg-destructive/15 border-destructive/30',
     textClass: 'text-destructive',
     icon: XCircle,
-    iconColor: colors.destructive,
+    getColor: (c) => c.destructive,
   },
   deleted: {
     label: 'Deleted',
     badgeClass: 'bg-destructive/15 border-destructive/30',
     textClass: 'text-destructive',
     icon: XCircle,
-    iconColor: colors.destructive,
+    getColor: (c) => c.destructive,
   },
   withdrawn: {
     label: 'Withdrawn',
     badgeClass: 'bg-muted border-border',
     textClass: 'text-muted-foreground',
     icon: XCircle,
-    iconColor: colors.mutedForeground,
+    getColor: (c) => c.mutedForeground,
   },
   expired: {
     label: 'Expired',
     badgeClass: 'bg-muted border-border',
     textClass: 'text-muted-foreground',
     icon: Clock,
-    iconColor: colors.mutedForeground,
+    getColor: (c) => c.mutedForeground,
   },
   checked_in: {
     label: 'Checked In',
-    badgeClass: 'bg-info/15 border-info/30',
-    textClass: 'text-info',
+    badgeClass: 'bg-primary/10 border-primary/30',
+    textClass: 'text-primary',
     icon: CheckCircle2,
-    iconColor: colors.info,
+    getColor: (c) => c.primary,
   },
   completed: {
     label: 'Completed',
-    badgeClass: 'bg-success/15 border-success/30',
-    textClass: 'text-success',
+    badgeClass: 'bg-emerald-50 border-emerald-300 dark:bg-success/15 dark:border-success/40',
+    textClass: 'text-emerald-800 dark:text-success',
     icon: CheckCircle2,
-    iconColor: colors.success,
+    getColor: (c) => (c.success === '#059669' ? '#065F46' : c.success),
   },
 };
 
@@ -141,12 +162,14 @@ export interface StatusPillProps {
 }
 
 export function StatusPill({ status, className }: StatusPillProps) {
+  const themeColors = useThemeColors();
+
   const config = STATUS_CONFIGS[status] ?? {
     label: status.replace(/_/g, ' '),
     badgeClass: 'bg-muted border-border',
     textClass: 'text-muted-foreground',
     icon: HelpCircle,
-    iconColor: colors.mutedForeground,
+    getColor: (c: ThemeColors) => c.mutedForeground,
   };
 
   const Icon = config.icon;
@@ -161,7 +184,7 @@ export function StatusPill({ status, className }: StatusPillProps) {
       accessibilityRole="text"
       accessibilityLabel={`Status: ${config.label}`}
     >
-      <Icon size={12} color={config.iconColor} />
+      <Icon size={12} color={config.getColor(themeColors)} />
       <Text className={cn('ml-1.5 font-body-medium text-xs capitalize', config.textClass)}>
         {config.label}
       </Text>

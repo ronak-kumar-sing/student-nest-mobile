@@ -116,7 +116,7 @@ interface GlassTabIconProps {
 /**
  * Tab icon container with an active glowing pill and subtle focus elevation
  */
-export function GlassTabIcon({ icon, focused, accentColor = '#10B981' }: GlassTabIconProps) {
+export function GlassTabIcon({ icon, focused, accentColor = '#60A5FA' }: GlassTabIconProps) {
   return (
     <View style={styles.iconContainer}>
       {focused && (
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   },
   tintLayer: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15, 18, 25, 0.72)',
+    backgroundColor: Platform.OS === 'web' ? 'rgba(24, 24, 27, 0.94)' : 'rgba(24, 24, 27, 0.86)',
   },
   topRimHighlight: {
     position: 'absolute',

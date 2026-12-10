@@ -18,6 +18,13 @@ export const GENDER_POLICY_LABELS: Record<RoomCardDto['genderPolicy'], string> =
   female_only: 'Girls only',
 };
 
+export const CITY_CENTER_COORDS: Record<string, string> = {
+  indore: '22.7196,75.8577',
+  bhopal: '23.2599,77.4126',
+  pune: '18.5204,73.8567',
+  bengaluru: '12.9716,77.5946',
+};
+
 function titleCase(str: string): string {
   if (!str) return '';
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
@@ -58,6 +65,8 @@ export function roomCardDtoToViewModel(
 
 const VALID_ROOM_TYPES = new Set(['1rk', '1bhk', '2bhk', '3bhk', 'pg', 'hostel', 'shared_room']);
 
+export type NearCoordsInput = string | { lat: number; lng: number } | null | undefined;
+
 export function buildSearchParams(
   filters: Pick<
     FiltersState,
@@ -71,8 +80,12 @@ export function buildSearchParams(
     | 'foodIncluded'
     | 'availableBy'
     | 'sortBy'
-  >,
+  > & {
+    near?: string | null;
+    radiusKm?: number | null;
+  },
   citySlug?: string,
+  nearCoords?: NearCoordsInput,
 ): Record<string, QueryValue> {
   const params: Record<string, QueryValue> = {};
 
@@ -84,6 +97,20 @@ export function buildSearchParams(
   const trimmedQuery = filters.query?.trim();
   if (trimmedQuery) {
     params.q = trimmedQuery;
+  }
+
+  const resolvedNear =
+    typeof nearCoords === 'string'
+      ? nearCoords.trim()
+      : nearCoords
+        ? `${nearCoords.lat},${nearCoords.lng}`
+        : filters.near?.trim();
+
+  if (resolvedNear) {
+    params.near = resolvedNear;
+    if (filters.radiusKm && filters.radiusKm > 0) {
+      params.radiusKm = filters.radiusKm;
+    }
   }
 
   if (filters.budgetMin !== null && filters.budgetMin !== undefined && filters.budgetMin > 0) {
@@ -134,6 +161,10 @@ export function buildSearchParams(
         break;
       case 'price_desc':
         params.sort = 'rent_desc';
+        break;
+      case 'distance':
+        // Backend requires `near` when `sort=distance`
+        params.sort = resolvedNear ? 'distance' : 'relevance';
         break;
       case 'rating':
         params.sort = 'rating';
