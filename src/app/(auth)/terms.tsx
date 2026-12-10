@@ -4,8 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react-native';
 import { Button } from '@/components/ui/button';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 export default function TermsScreen() {
+  const themeColors = useThemeColors();
+
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-1 justify-between p-6">
@@ -13,8 +16,10 @@ export default function TermsScreen() {
           <TouchableOpacity
             onPress={() => router.back()}
             className="mb-6 h-10 w-10 items-center justify-center rounded-full bg-muted"
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
-            <ArrowLeft size={20} className="text-foreground" />
+            <ArrowLeft size={20} color={themeColors.foreground} />
           </TouchableOpacity>
 
           <Text className="mb-4 font-heading text-h1 text-foreground">Terms & Privacy Policy</Text>
@@ -48,8 +53,8 @@ export default function TermsScreen() {
           </ScrollView>
         </View>
 
-        <Button onPress={() => router.back()} size="lg" className="w-full">
-          <CheckCircle2 size={18} color="white" className="mr-2" />
+        <Button onPress={() => router.back()} size="lg" className="w-full gap-2">
+          <CheckCircle2 size={18} color={themeColors.primaryForeground} />
           <Text className="font-body-semibold text-body text-primary-foreground">
             I Understand & Agree
           </Text>

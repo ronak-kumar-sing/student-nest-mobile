@@ -8,21 +8,62 @@ import {
 import type { Page } from '@/api/http';
 import { getNextPageParam } from '@/api/pagination';
 import { queryKeyRoots } from '@/api/query-keys';
+import { getErrorCode, getErrorMessage } from '@/api/errors';
 import { toast } from '@/components/ui/toast';
+import i18n from '@/i18n';
 import { bookingsApi } from './api';
-import type { BookingActionDto, BookingDto, CreateBookingDto } from './types';
+import type {
+  BookingActionDto,
+  BookingDto,
+  CreateBookingDto,
+  OwnerBookingDto,
+} from './types';
 
 export const bookingKeys = {
   all: [queryKeyRoots.bookings] as const,
   list: (params?: { status?: string }) => [...bookingKeys.all, 'list', params] as const,
+  ownerList: (params?: { status?: string; propertyId?: string }) =>
+    [...bookingKeys.all, 'owner-list', params] as const,
   detail: (id: string) => [...bookingKeys.all, 'detail', id] as const,
 };
 
 export function useInfiniteBookingsQuery(params?: { status?: string; limit?: number }) {
-  return useInfiniteQuery<Page<BookingDto>, Error, InfiniteData<Page<BookingDto>, string | null>, readonly unknown[], string | null>({
+  return useInfiniteQuery<
+    Page<BookingDto>,
+    Error,
+    InfiniteData<Page<BookingDto>, string | null>,
+    readonly unknown[],
+    string | null
+  >({
     queryKey: bookingKeys.list(params),
     queryFn: ({ pageParam, signal }) =>
       bookingsApi.getBookings(
+        {
+          ...params,
+          cursor: pageParam,
+        },
+        signal,
+      ),
+    initialPageParam: null,
+    getNextPageParam: (lastPage) => getNextPageParam(lastPage),
+  });
+}
+
+export function useInfiniteOwnerBookingsQuery(params?: {
+  status?: string;
+  propertyId?: string;
+  limit?: number;
+}) {
+  return useInfiniteQuery<
+    Page<OwnerBookingDto>,
+    Error,
+    InfiniteData<Page<OwnerBookingDto>, string | null>,
+    readonly unknown[],
+    string | null
+  >({
+    queryKey: bookingKeys.ownerList({ status: params?.status, propertyId: params?.propertyId }),
+    queryFn: ({ pageParam, signal }) =>
+      bookingsApi.getOwnerBookings(
         {
           ...params,
           cursor: pageParam,
@@ -54,7 +95,7 @@ export function useCreateBookingMutation() {
       idempotencyKey?: string;
     }) => bookingsApi.createBooking(data, idempotencyKey),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: bookingKeys.all });
+      void queryClient.invalidateQueries({ queryKey: bookingKeys.all });
     },
   });
 }
@@ -72,10 +113,12 @@ export function useBookingActionMutation() {
     }) => bookingsApi.actOnBooking(id, action),
     onSuccess: (updated) => {
       queryClient.setQueryData(bookingKeys.detail(updated.id), updated);
-      queryClient.invalidateQueries({ queryKey: bookingKeys.list() });
+      void queryClient.invalidateQueries({ queryKey: bookingKeys.all });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyRoots.analytics] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyRoots.properties] });
     },
-    onError: () => {
-      toast.error('Failed to update booking status');
+    onError: (err) => {
+      toast.error(i18n.t(getErrorMessage(getErrorCode(err))));
     },
   });
 }

@@ -2,6 +2,8 @@ import type { Schemas } from '@/api/http/types';
 
 export type PropertyPublicDto = Schemas['PropertyPublicDto'];
 export type PropertyOwnerDto = Schemas['PropertyOwnerDto'];
+export type CreatePropertyDto = Schemas['CreatePropertyDto'];
+export type PropertyActionDto = Schemas['PropertyActionDto'];
 
 export interface PropertyDetailViewModel {
   id: string;

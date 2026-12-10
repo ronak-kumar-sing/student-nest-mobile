@@ -4,6 +4,7 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -136,7 +137,7 @@ export function StartupScreen() {
         speed={26}
         dim={0.5}
         fade={0.7}
-        overlayColor="#07090E"
+        overlayColor="#0E1117"
       />
 
       {/* Foreground Interactive Layout */}
@@ -162,7 +163,11 @@ export function StartupScreen() {
         <View style={styles.heroCenter}>
           {/* Central Frosted Brand Badge */}
           <Animated.View
-            entering={ZoomIn.duration(400).springify().damping(12)}
+            entering={
+              Platform.OS === 'web'
+                ? ZoomIn.duration(400)
+                : ZoomIn.duration(400).springify().damping(12)
+            }
             style={[styles.logoCard, animatedLogoStyle]}
           >
             <View style={styles.iconCircle}>
@@ -215,7 +220,7 @@ export function StartupScreen() {
                 activeOpacity={0.85}
               >
                 <Text style={styles.primaryButtonText}>Continue to App</Text>
-                <ArrowRight size={18} color="#0D0E11" strokeWidth={2.5} />
+                <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.5} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -228,7 +233,7 @@ export function StartupScreen() {
               >
                 <Text style={styles.primaryButtonText}>Get Started</Text>
                 <View style={styles.buttonArrowBadge}>
-                  <ArrowRight size={16} color="#0D0E11" strokeWidth={2.6} />
+                  <ArrowRight size={16} color="#FFFFFF" strokeWidth={2.6} />
                 </View>
               </TouchableOpacity>
 
@@ -251,7 +256,7 @@ export function StartupScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0D0E11',
+    backgroundColor: '#0E1117',
   },
   safeArea: {
     position: 'absolute',
@@ -309,14 +314,14 @@ const styles = StyleSheet.create({
     width: 104,
     height: 104,
     borderRadius: 32,
-    backgroundColor: 'rgba(26, 31, 40, 0.92)',
+    backgroundColor: 'rgba(22, 27, 34, 0.94)',
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderColor: 'rgba(96, 165, 250, 0.32)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#10B981',
+    shadowColor: '#1E40AF',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.4,
     shadowRadius: 20,
     elevation: 10,
     position: 'relative',
@@ -325,11 +330,11 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 20,
-    backgroundColor: '#0F1216',
+    backgroundColor: '#1E40AF',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
   },
   sparkleBadge: {
     position: 'absolute',
@@ -423,7 +428,7 @@ const styles = StyleSheet.create({
   },
   progressBar: {
     height: '100%',
-    backgroundColor: '#34D399',
+    backgroundColor: '#60A5FA',
     borderRadius: 2,
   },
   actionsBox: {
@@ -440,21 +445,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   primaryHighlightButton: {
-    backgroundColor: '#34D399',
+    backgroundColor: '#1E40AF',
     height: 56,
     borderRadius: 28,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    shadowColor: '#34D399',
+    shadowColor: '#1E40AF',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.45,
     shadowRadius: 14,
     elevation: 8,
   },
   primaryButtonText: {
-    color: '#0D0E11',
+    color: '#FFFFFF',
     fontSize: 16,
     fontFamily: 'PlusJakartaSans_700Bold',
     letterSpacing: -0.2,
@@ -463,7 +468,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: 'rgba(13, 14, 17, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },

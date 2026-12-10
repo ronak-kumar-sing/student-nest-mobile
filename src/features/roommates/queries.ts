@@ -51,6 +51,7 @@ export function useRoommateMatches(enabled: boolean = true, limit: number = 50) 
 export function useInfiniteRoommateRequests(
   direction: 'incoming' | 'outgoing' = 'incoming',
   status?: string,
+  enabled: boolean = true,
 ) {
   return useInfiniteQuery<
     Page<RoommateRequestDto>,
@@ -64,6 +65,7 @@ export function useInfiniteRoommateRequests(
       roommatesApi.listRequests({ direction, status, cursor: pageParam }, signal),
     initialPageParam: null,
     getNextPageParam: (lastPage) => getNextPageParam(lastPage),
+    enabled,
   });
 }
 

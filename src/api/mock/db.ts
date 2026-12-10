@@ -55,12 +55,16 @@ export interface MockTour {
   propertyId: string;
   studentId: string;
   ownerId: string;
-  status: 'pending' | 'confirmed' | 'rescheduled' | 'completed' | 'cancelled';
+  mode?: 'in_person' | 'video';
+  status: 'pending' | 'requested' | 'confirmed' | 'rescheduled' | 'completed' | 'cancelled' | 'declined';
   proposedSlots: string[];
+  proposedBy?: 'student' | 'owner';
   confirmedSlot: string | null;
   meetingLink?: string;
   address?: string;
+  note?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface MockInquiry {
@@ -68,6 +72,8 @@ export interface MockInquiry {
   propertyId: string;
   studentId: string;
   ownerId: string;
+  status?: 'open' | 'closed' | 'blocked';
+  blockedByMe?: boolean;
   lastMessage: string;
   updatedAt: string;
   unreadCount: number;
@@ -75,6 +81,7 @@ export interface MockInquiry {
     id: string;
     senderId: string;
     text: string;
+    redacted?: boolean;
     createdAt: string;
   }[];
 }
@@ -353,12 +360,26 @@ function createInitialDB(): MockDB {
         id: 'tour-1',
         propertyId: 'property-2',
         studentId: 'student-1',
-        ownerId: 'owner-1',
+        ownerId: 'owner-2',
+        mode: 'in_person',
         status: 'confirmed',
         proposedSlots: ['2026-11-02T10:00:00.000Z', '2026-11-02T15:00:00.000Z'],
+        proposedBy: 'student',
         confirmedSlot: '2026-11-02T10:00:00.000Z',
-        address: 'House #101, Palasia, Indore',
+        address: 'House #101, HSR Layout, Bengaluru',
         createdAt: '2026-10-27T08:00:00.000Z',
+      },
+      {
+        id: 'tour-2',
+        propertyId: 'property-1',
+        studentId: 'student-1',
+        ownerId: 'owner-1',
+        mode: 'in_person',
+        status: 'requested',
+        proposedSlots: ['2026-11-18T11:00:00+05:30', '2026-11-19T16:30:00+05:30'],
+        proposedBy: 'student',
+        confirmedSlot: null,
+        createdAt: '2026-10-28T11:00:00.000Z',
       },
     ],
     inquiries: [

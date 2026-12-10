@@ -9,11 +9,16 @@
  * useRefreshOnFocus(refetch);
  */
 
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useEffect } from 'react';
 import { useFocusEffect } from 'expo-router';
 
 export function useRefreshOnFocus(refetch: () => void): void {
   const isFirstMount = useRef(true);
+  const refetchRef = useRef(refetch);
+
+  useEffect(() => {
+    refetchRef.current = refetch;
+  }, [refetch]);
 
   useFocusEffect(
     useCallback(() => {
@@ -22,7 +27,7 @@ export function useRefreshOnFocus(refetch: () => void): void {
         return;
       }
 
-      refetch();
-    }, [refetch]),
+      refetchRef.current();
+    }, []),
   );
 }

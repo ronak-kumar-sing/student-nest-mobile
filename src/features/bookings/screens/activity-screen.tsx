@@ -1,11 +1,10 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, TouchableOpacity, RefreshControl, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
-import { CalendarClock, MapPin, Calendar, Clock, ChevronRight } from 'lucide-react-native';
+import { CalendarClock, MapPin, Calendar, Clock, ChevronRight, Video } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { getDB } from '@/api/mock/db';
 import { StatusPill } from '@/components/common/status-pill';
 import { PriceTag } from '@/components/common/price-tag';
 import { EmptyState } from '@/components/common/empty-state';
@@ -17,6 +16,7 @@ import { useThemeColors } from '@/theme/use-theme-colors';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { getErrorCode } from '@/api/errors';
 import { flattenPages } from '@/api/pagination';
+import { useInfiniteToursQuery, tourDtoToViewModel, type TourViewModel } from '@/features/tours';
 import { useInfiniteBookingsQuery } from '../queries';
 import { bookingDtoToViewModel } from '../mappers';
 import type { BookingViewModel } from '../types';
@@ -39,16 +39,33 @@ export function ActivityScreen() {
     isFetchingNextPage,
   } = useInfiniteBookingsQuery();
 
-  useRefreshOnFocus(refetch);
+  // ─── Tours Query ──────────────────────────────────────────────────
+  const {
+    data: toursData,
+    isLoading: isToursLoading,
+    isError: isToursError,
+    error: toursError,
+    refetch: refetchTours,
+    isRefetching: isToursRefetching,
+    fetchNextPage: fetchNextTours,
+    hasNextPage: hasNextTours,
+    isFetchingNextPage: isFetchingNextTours,
+  } = useInfiniteToursQuery({ role: 'student' });
+
+  useRefreshOnFocus(() => {
+    void refetch();
+    void refetchTours();
+  });
 
   const bookings = useMemo(() => {
     const dtos = flattenPages(data?.pages);
     return dtos.map((d) => bookingDtoToViewModel(d));
   }, [data?.pages]);
 
-  // Tours stay on mocks until feature 08 is wired (see docs/mobile-plan.md).
-  const db = getDB();
-  const tours = db.tours;
+  const tours = useMemo(() => {
+    const dtos = flattenPages(toursData?.pages);
+    return dtos.map((d) => tourDtoToViewModel(d));
+  }, [toursData?.pages]);
 
   const renderBookingItem = useCallback(
     ({ item }: { item: BookingViewModel }) => (
@@ -71,8 +88,8 @@ export function ActivityScreen() {
           {item.propertyTitle}
         </Text>
 
-        <View className="mb-3 flex-row items-center text-muted-foreground">
-          <MapPin size={13} color={colors.mutedForeground} className="mr-1" />
+        <View className="mb-3 flex-row items-center gap-1">
+          <MapPin size={13} color={colors.mutedForeground} />
           <Text className="font-body text-xs text-muted-foreground">
             {item.locality}, {item.citySlug}
           </Text>
@@ -80,8 +97,8 @@ export function ActivityScreen() {
 
         <View className="flex-row items-center justify-between border-t border-border/60 pt-3">
           <PriceTag paise={item.agreedRentPaise} size="sm" />
-          <View className="flex-row items-center">
-            <Text className="mr-1 font-body-medium text-xs text-primary">
+          <View className="flex-row items-center gap-1">
+            <Text className="font-body-medium text-xs text-primary">
               {t('activity.viewTimeline', 'View Timeline')}
             </Text>
             <ChevronRight size={14} color={colors.primary} />
@@ -90,6 +107,66 @@ export function ActivityScreen() {
       </TouchableOpacity>
     ),
     [colors.mutedForeground, colors.primary, t],
+  );
+
+  const renderTourItem = useCallback(
+    ({ item }: { item: TourViewModel }) => (
+      <TouchableOpacity
+        key={item.id}
+        onPress={() => router.push(`/tour/${item.id}`)}
+        className="shadow-elevation-1 mb-3 rounded-xl border border-border bg-card p-4"
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={`Tour for ${item.propertyTitle}, status: ${item.statusLabel}`}
+      >
+        <View className="mb-2 flex-row items-center justify-between">
+          <StatusPill status={item.status} />
+          <Text className="font-body text-xs text-muted-foreground">
+            {formatIST(item.createdAt, 'dd MMM yyyy')}
+          </Text>
+        </View>
+
+        <Text className="mb-1 font-body-semibold text-body text-foreground" numberOfLines={1}>
+          {item.propertyTitle}
+        </Text>
+
+        <View className="mb-2 flex-row items-center gap-1.5">
+          {item.mode === 'video' ? (
+            <Video size={13} color={colors.primary} />
+          ) : (
+            <MapPin size={13} color={colors.mutedForeground} />
+          )}
+          <Text className="font-body text-xs text-muted-foreground">
+            {item.modeLabel} • {item.locality}, {item.citySlug}
+          </Text>
+        </View>
+
+        {item.scheduledAt ? (
+          <View className="mb-2 flex-row items-center gap-2 rounded-lg bg-muted/60 p-2">
+            <Clock size={14} color={colors.primary} />
+            <Text className="font-body-medium text-xs text-foreground">
+              Confirmed: {formatIST(item.scheduledAt, 'dd MMM yyyy, hh:mm a')}
+            </Text>
+          </View>
+        ) : item.proposedSlots[0] ? (
+          <View className="mb-2 flex-row items-center gap-2 rounded-lg bg-muted/40 p-2">
+            <Clock size={14} color={colors.mutedForeground} />
+            <Text className="font-body text-xs text-muted-foreground">
+              Proposed: {formatIST(item.proposedSlots[0], 'dd MMM yyyy, hh:mm a')}
+              {item.proposedSlots.length > 1 ? ` (+${item.proposedSlots.length - 1} more)` : ''}
+            </Text>
+          </View>
+        ) : null}
+
+        <View className="flex-row items-center justify-between border-t border-border/60 pt-2">
+          <Text className="font-body text-xs text-muted-foreground">
+            {item.canCancel ? 'Tap to view or cancel' : 'View details'}
+          </Text>
+          <ChevronRight size={14} color={colors.mutedForeground} />
+        </View>
+      </TouchableOpacity>
+    ),
+    [colors.mutedForeground, colors.primary],
   );
 
   return (
@@ -164,8 +241,8 @@ export function ActivityScreen() {
               <RefreshControl
                 refreshing={isRefetching}
                 onRefresh={() => {
-                void refetch();
-              }}
+                  void refetch();
+                }}
                 tintColor={colors.primary}
                 colors={[colors.primary]}
               />
@@ -179,6 +256,17 @@ export function ActivityScreen() {
             }
           />
         )
+      ) : isToursLoading ? (
+        <View className="gap-3 p-4">
+          <BookingCardSkeleton />
+          <BookingCardSkeleton />
+        </View>
+      ) : isToursError ? (
+        <ErrorState
+          code={getErrorCode(toursError)}
+          onRetry={() => refetchTours()}
+          className="flex-1"
+        />
       ) : tours.length === 0 ? (
         <EmptyState
           title={t('activity.toursEmptyTitle', 'No scheduled tours')}
@@ -191,54 +279,35 @@ export function ActivityScreen() {
           icon={Calendar}
         />
       ) : (
-        /* Tours segment stay on mocks until feature 08 is wired (see docs/mobile-plan.md). */
-        <ScrollView
-          showsVerticalScrollIndicator={false}
+        <FlashList
+          data={tours}
+          renderItem={renderTourItem}
+          keyExtractor={(item) => item.id}
           contentContainerStyle={{ padding: 16, paddingBottom: 110 }}
-        >
-          <View className="gap-3">
-            {tours.map((tour) => {
-              const property = db.properties.find((p) => p.id === tour.propertyId);
-              return (
-                <TouchableOpacity
-                  key={tour.id}
-                  onPress={() => router.push(`/tour/${tour.id}`)}
-                  className="shadow-elevation-1 rounded-xl border border-border bg-card p-4"
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Tour for ${property?.title ?? 'Student Room'}`}
-                >
-                  <View className="mb-2 flex-row items-center justify-between">
-                    <StatusPill status={tour.status} />
-                    <Text className="font-body text-xs text-muted-foreground">
-                      {formatIST(tour.createdAt, 'dd MMM yyyy')}
-                    </Text>
-                  </View>
-
-                  <Text className="mb-1 font-body-semibold text-body text-foreground">
-                    {property?.title ?? 'Student Room Tour'}
-                  </Text>
-
-                  {tour.confirmedSlot && (
-                    <View className="mb-2 mt-2 flex-row items-center rounded-lg bg-muted/60 p-2">
-                      <Clock size={14} color={colors.primary} className="mr-2" />
-                      <Text className="font-body-medium text-xs text-foreground">
-                        Confirmed: {formatIST(tour.confirmedSlot, 'dd MMM yyyy, hh:mm a')}
-                      </Text>
-                    </View>
-                  )}
-
-                  <View className="flex-row items-center justify-between pt-2">
-                    <Text className="font-body text-xs text-muted-foreground">
-                      {tour.address ?? `${property?.locality}, ${property?.city}`}
-                    </Text>
-                    <ChevronRight size={14} color={colors.mutedForeground} />
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </ScrollView>
+          onEndReached={() => {
+            if (hasNextTours && !isFetchingNextTours) {
+              fetchNextTours();
+            }
+          }}
+          onEndReachedThreshold={0.5}
+          refreshControl={
+            <RefreshControl
+              refreshing={isToursRefetching}
+              onRefresh={() => {
+                void refetchTours();
+              }}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+          ListFooterComponent={
+            isFetchingNextTours ? (
+              <View className="mt-2">
+                <BookingCardSkeleton />
+              </View>
+            ) : null
+          }
+        />
       )}
     </SafeAreaView>
   );

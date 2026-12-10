@@ -2,7 +2,7 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Search, Heart, CalendarClock, User, Users } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { colors } from '@/theme/tokens';
+import { tabBarColors } from '@/theme/tokens';
 import {
   GlassTabBarBackground,
   floatingTabBarStyle,
@@ -17,8 +17,8 @@ export default function StudentTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: '#9CA3AF',
+        tabBarActiveTintColor: tabBarColors.active,
+        tabBarInactiveTintColor: tabBarColors.inactive,
         tabBarHideOnKeyboard: true,
         tabBarStyle: floatingTabBarStyle,
         tabBarBackground: () => <GlassTabBarBackground />,
@@ -38,7 +38,7 @@ export default function StudentTabsLayout() {
             <GlassTabIcon
               icon={<Search size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}
@@ -51,7 +51,7 @@ export default function StudentTabsLayout() {
             <GlassTabIcon
               icon={<Heart size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}
@@ -64,7 +64,7 @@ export default function StudentTabsLayout() {
             <GlassTabIcon
               icon={<Users size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}
@@ -77,7 +77,7 @@ export default function StudentTabsLayout() {
             <GlassTabIcon
               icon={<CalendarClock size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}
@@ -90,7 +90,7 @@ export default function StudentTabsLayout() {
             <GlassTabIcon
               icon={<User size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}

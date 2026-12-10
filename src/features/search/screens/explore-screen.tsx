@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -18,16 +18,32 @@ import { Chip } from '@/components/ui/chip';
 import { getErrorCode } from '@/api/errors';
 import { flattenPages } from '@/api/pagination';
 import { useCitiesQuery, useInfiniteRoomsQuery } from '../queries';
-import { buildSearchParams, roomCardDtoToViewModel } from '../mappers';
+import {
+  buildSearchParams,
+  CITY_CENTER_COORDS,
+  roomCardDtoToViewModel,
+} from '../mappers';
 import type { RoomCardViewModel } from '../types';
+import { FilterSheet } from '../components/filter-sheet';
 import { SHOW_DEV_MENU } from '@/lib/dev';
 
 export function ExploreScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const [filterVisible, setFilterVisible] = useState(false);
 
   const query = useFiltersStore((s) => s.query);
   const city = useFiltersStore((s) => s.city);
+  const near = useFiltersStore((s) => s.near);
+  const radiusKm = useFiltersStore((s) => s.radiusKm);
+  const budgetMin = useFiltersStore((s) => s.budgetMin);
+  const budgetMax = useFiltersStore((s) => s.budgetMax);
+  const roomTypes = useFiltersStore((s) => s.roomTypes);
+  const genderPolicy = useFiltersStore((s) => s.genderPolicy);
+  const amenities = useFiltersStore((s) => s.amenities);
+  const foodIncluded = useFiltersStore((s) => s.foodIncluded);
+  const availableBy = useFiltersStore((s) => s.availableBy);
+  const sortBy = useFiltersStore((s) => s.sortBy);
   const setFilter = useFiltersStore((s) => s.setFilter);
   const resetFilters = useFiltersStore((s) => s.resetFilters);
 
@@ -48,11 +64,60 @@ export function ExploreScreen() {
     return found ? found.name : 'Indore';
   }, [cities, selectedCitySlug]);
 
-  // 2. Prepare search params
+  // Active modal filter count (excluding city bar selection)
+  const activeModalFilterCount = useMemo(() => {
+    let count = 0;
+    if (budgetMin !== null) count++;
+    if (budgetMax !== null) count++;
+    if (roomTypes.length > 0) count++;
+    if (genderPolicy !== null) count++;
+    if (amenities.length > 0) count++;
+    if (foodIncluded !== null) count++;
+    if (availableBy !== null) count++;
+    if (sortBy !== 'relevance') count++;
+    return count;
+  }, [budgetMin, budgetMax, roomTypes, genderPolicy, amenities, foodIncluded, availableBy, sortBy]);
+
+  // 2. Prepare reactive search params
   const searchParams = useMemo(() => {
-    const filters = useFiltersStore.getState();
-    return buildSearchParams({ ...filters, query: debouncedQuery }, selectedCitySlug);
-  }, [debouncedQuery, selectedCitySlug]);
+    const effectiveNear =
+      sortBy === 'distance'
+        ? near ?? CITY_CENTER_COORDS[selectedCitySlug] ?? CITY_CENTER_COORDS.indore
+        : near;
+
+    return buildSearchParams(
+      {
+        city,
+        query: debouncedQuery,
+        near: effectiveNear,
+        radiusKm,
+        budgetMin,
+        budgetMax,
+        roomTypes,
+        genderPolicy,
+        amenities,
+        foodIncluded,
+        availableBy,
+        sortBy,
+      },
+      selectedCitySlug,
+      effectiveNear,
+    );
+  }, [
+    city,
+    debouncedQuery,
+    near,
+    radiusKm,
+    budgetMin,
+    budgetMax,
+    roomTypes,
+    genderPolicy,
+    amenities,
+    foodIncluded,
+    availableBy,
+    sortBy,
+    selectedCitySlug,
+  ]);
 
   // 3. Infinite rooms query
   const {
@@ -65,8 +130,6 @@ export function ExploreScreen() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    // Wait for the cities list so the first search uses the real default city
-    // (the API requires `city` or `near`; there is no "all cities" search).
   } = useInfiniteRoomsQuery(searchParams, { enabled: !isLoadingCities });
 
   useRefreshOnFocus(refetch);
@@ -82,8 +145,11 @@ export function ExploreScreen() {
   const handleCitySelect = useCallback(
     (slug: string) => {
       setFilter('city', slug);
+      if (sortBy === 'distance') {
+        setFilter('near', CITY_CENTER_COORDS[slug] ?? CITY_CENTER_COORDS.indore!);
+      }
     },
-    [setFilter],
+    [setFilter, sortBy],
   );
 
   const renderItem = useCallback(
@@ -101,10 +167,19 @@ export function ExploreScreen() {
           <View className="bg-card p-3.5">
             <View className="mb-1 flex-row items-center justify-between">
               <PriceTag paise={item.rentPaise} size="default" />
-              <View className="rounded-full bg-primary/10 px-2.5 py-0.5">
-                <Text className="font-body-semibold text-[11px] capitalize text-primary">
-                  {item.roomTypeLabel}
-                </Text>
+              <View className="flex-row items-center gap-1.5">
+                {item.distanceKm !== undefined && (
+                  <View className="rounded-full bg-muted px-2 py-0.5">
+                    <Text className="font-body-medium text-[11px] text-muted-foreground">
+                      {item.distanceKm.toFixed(1)} km
+                    </Text>
+                  </View>
+                )}
+                <View className="rounded-full bg-primary/10 px-2.5 py-0.5">
+                  <Text className="font-body-semibold text-[11px] capitalize text-primary">
+                    {item.roomTypeLabel}
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -112,8 +187,8 @@ export function ExploreScreen() {
               {item.title}
             </Text>
 
-            <View className="mb-2 flex-row items-center text-muted-foreground">
-              <MapPin size={13} color={colors.mutedForeground} className="mr-1" />
+            <View className="mb-2 flex-row items-center gap-1">
+              <MapPin size={13} color={colors.mutedForeground} />
               <Text className="font-body text-xs text-muted-foreground">
                 {item.locality}, {item.cityDisplayName}
               </Text>
@@ -150,19 +225,19 @@ export function ExploreScreen() {
           {SHOW_DEV_MENU && (
             <TouchableOpacity
               onPress={() => router.push('/dev')}
-              className="flex-row items-center rounded-full bg-muted/80 px-2.5 py-1.5"
+              className="flex-row items-center gap-1 rounded-full bg-muted/80 px-2.5 py-1.5"
               accessibilityRole="button"
               accessibilityLabel="Open Dev Menu"
             >
-              <Wrench size={13} color={colors.mutedForeground} className="mr-1" />
+              <Wrench size={13} color={colors.mutedForeground} />
               <Text className="font-body-medium text-xs text-muted-foreground">Dev</Text>
             </TouchableOpacity>
           )}
         </View>
 
         {/* Search Bar */}
-        <View className="flex-row items-center rounded-xl border border-border bg-muted/70 px-3 py-2">
-          <Search size={18} color={colors.mutedForeground} className="mr-2" />
+        <View className="flex-row items-center gap-2 rounded-xl border border-border bg-muted/70 px-3 py-2">
+          <Search size={18} color={colors.mutedForeground} />
           <TextInput
             placeholder={t('search.searchPlaceholder', 'Search locality, college, city...')}
             placeholderTextColor={colors.mutedForeground}
@@ -172,11 +247,27 @@ export function ExploreScreen() {
             accessibilityLabel="Search input"
           />
           <TouchableOpacity
-            className="p-1"
+            testID="explore-filter-button"
+            onPress={() => setFilterVisible(true)}
+            className="flex-row items-center gap-1 rounded-lg bg-card px-2 py-1.5 border border-border"
             accessibilityRole="button"
-            accessibilityLabel="Filter options"
+            accessibilityLabel={
+              activeModalFilterCount > 0
+                ? `Filter options (${activeModalFilterCount} active)`
+                : 'Filter options'
+            }
           >
-            <SlidersHorizontal size={16} color={colors.foreground} />
+            <SlidersHorizontal
+              size={16}
+              color={activeModalFilterCount > 0 ? colors.primary : colors.foreground}
+            />
+            {activeModalFilterCount > 0 && (
+              <View className="h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1">
+                <Text className="font-body-semibold text-[10px] text-primary-foreground">
+                  {activeModalFilterCount}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -249,11 +340,11 @@ export function ExploreScreen() {
               </Text>
               <TouchableOpacity
                 onPress={() => router.push('/(student)/(tabs)/roommates')}
-                className="flex-row items-center"
+                className="flex-row items-center gap-1"
                 accessibilityRole="button"
                 accessibilityLabel="Find Roommates"
               >
-                <Users size={14} color={colors.primary} className="mr-1" />
+                <Users size={14} color={colors.primary} />
                 <Text className="font-body-semibold text-xs text-primary">
                   {t('search.findRoommates', 'Find Roommates')}
                 </Text>
@@ -269,6 +360,13 @@ export function ExploreScreen() {
           }
         />
       )}
+
+      <FilterSheet
+        visible={filterVisible}
+        citySlug={selectedCitySlug}
+        cityName={selectedCityName}
+        onClose={() => setFilterVisible(false)}
+      />
     </SafeAreaView>
   );
 }

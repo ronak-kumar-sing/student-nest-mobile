@@ -4,80 +4,80 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    --background: 80 18% 97%;
+    --foreground: 221 39% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 221 39% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 175 84% 32%;
+    --popover-foreground: 221 39% 11%;
+    --primary: 226 71% 40%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
+    --secondary: 84 14% 93%;
+    --secondary-foreground: 221 39% 11%;
+    --muted: 84 14% 93%;
+    --muted-foreground: 215 14% 34%;
+    --accent: 84 14% 93%;
+    --accent-foreground: 221 39% 11%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --success: 142 71% 45%;
+    --success: 161 94% 30%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
+    --warning: 32 95% 44%;
     --warning-foreground: 0 0% 100%;
-    --info: 199 89% 48%;
+    --info: 224 76% 48%;
     --info-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 175 84% 32%;
+    --border: 83 13% 88%;
+    --input: 83 13% 88%;
+    --ring: 226 71% 40%;
     --radius: 12px;
 
     /* Status colors */
-    --status-pending: 38 92% 50%;
-    --status-approved: 142 71% 45%;
-    --status-rejected: 0 84% 60%;
-    --status-published: 142 71% 45%;
-    --status-draft: 215 16% 47%;
-    --status-submitted: 199 89% 48%;
-    --status-confirmed: 142 71% 45%;
-    --status-cancelled: 0 84% 60%;
+    --status-pending: 32 95% 44%;
+    --status-approved: 161 94% 30%;
+    --status-rejected: 0 72% 51%;
+    --status-published: 161 94% 30%;
+    --status-draft: 215 14% 34%;
+    --status-submitted: 224 76% 48%;
+    --status-confirmed: 161 94% 30%;
+    --status-cancelled: 0 72% 51%;
   }
 
   .dark {
-    --background: 222 47% 5%;
+    --background: 220 24% 7%;
     --foreground: 210 40% 98%;
-    --card: 222 47% 8%;
+    --card: 215 21% 11%;
     --card-foreground: 210 40% 98%;
-    --popover: 222 47% 8%;
+    --popover: 215 21% 11%;
     --popover-foreground: 210 40% 98%;
-    --primary: 175 84% 40%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 217 33% 17%;
+    --primary: 213 94% 68%;
+    --primary-foreground: 220 24% 7%;
+    --secondary: 215 22% 15%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
+    --muted: 215 22% 15%;
     --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 17%;
+    --accent: 215 22% 15%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 50%;
-    --destructive-foreground: 0 0% 100%;
-    --success: 142 71% 40%;
-    --success-foreground: 0 0% 100%;
-    --warning: 38 92% 45%;
-    --warning-foreground: 0 0% 100%;
-    --info: 199 89% 42%;
-    --info-foreground: 0 0% 100%;
-    --border: 217 33% 20%;
-    --input: 217 33% 20%;
-    --ring: 175 84% 40%;
+    --destructive: 0 91% 71%;
+    --destructive-foreground: 220 24% 7%;
+    --success: 158 64% 52%;
+    --success-foreground: 220 24% 7%;
+    --warning: 43 96% 56%;
+    --warning-foreground: 220 24% 7%;
+    --info: 198 93% 60%;
+    --info-foreground: 220 24% 7%;
+    --border: 217 19% 22%;
+    --input: 217 19% 22%;
+    --ring: 213 94% 68%;
 
     /* Status colors (dark) */
-    --status-pending: 38 92% 45%;
-    --status-approved: 142 71% 40%;
-    --status-rejected: 0 63% 50%;
-    --status-published: 142 71% 40%;
-    --status-draft: 215 20% 55%;
-    --status-submitted: 199 89% 42%;
-    --status-confirmed: 142 71% 40%;
-    --status-cancelled: 0 63% 50%;
+    --status-pending: 43 96% 56%;
+    --status-approved: 158 64% 52%;
+    --status-rejected: 0 91% 71%;
+    --status-published: 158 64% 52%;
+    --status-draft: 215 20% 65%;
+    --status-submitted: 213 94% 68%;
+    --status-confirmed: 158 64% 52%;
+    --status-cancelled: 0 91% 71%;
   }
 }
 

@@ -333,12 +333,12 @@ export function AuthWelcomeScreen({
                   ]}
                 >
                   <View style={styles.inputIconContainer}>
-                    <Mail size={18} color={isFocused ? '#111827' : '#9CA3AF'} />
+                    <Mail size={18} color={isFocused ? '#1E40AF' : '#4B5563'} />
                   </View>
                   <TextInput
                     style={styles.inputField}
                     placeholder="Enter your email address"
-                    placeholderTextColor="#9CA3AF"
+                    placeholderTextColor="#4B5563"
                     value={email}
                     onChangeText={(text) => {
                       setEmail(text);
@@ -377,12 +377,12 @@ export function AuthWelcomeScreen({
                   ]}
                 >
                   {isLoading ? (
-                    <ActivityIndicator size="small" color="#0D0E11" />
+                    <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
                     <>
                       <Text style={styles.submitButtonText}>Continue with Email</Text>
                       <View style={styles.buttonIconCircle}>
-                        <ArrowRight size={17} color="#0D0E11" strokeWidth={2.6} />
+                        <ArrowRight size={17} color="#FFFFFF" strokeWidth={2.6} />
                       </View>
                     </>
                   )}
@@ -393,7 +393,7 @@ export function AuthWelcomeScreen({
               {isMock && (
                 <View style={styles.demoSection}>
                   <View style={styles.demoHeaderRow}>
-                    <Sparkles size={13} color="#059669" />
+                    <Sparkles size={13} color={DEMO_ICON_COLOR} />
                     <Text style={styles.demoHeaderLabel}>QUICK DEMO LOGIN (MOCK MODE)</Text>
                   </View>
                   <View style={styles.demoButtonsRow}>
@@ -401,8 +401,10 @@ export function AuthWelcomeScreen({
                       onPress={() => handleDemoLogin('student')}
                       style={styles.demoPill}
                       activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Quick demo login as Student Rahul"
                     >
-                      <GraduationCap size={18} color={DEMO_ICON_COLOR} accessibilityElementsHidden importantForAccessibility="no" />
+                      <GraduationCap size={18} color={DEMO_ICON_COLOR} />
                       <View style={styles.demoPillTextWrap}>
                         <Text style={styles.demoPillRole}>Student</Text>
                         <Text style={styles.demoPillName} numberOfLines={1}>
@@ -415,8 +417,10 @@ export function AuthWelcomeScreen({
                       onPress={() => handleDemoLogin('owner')}
                       style={styles.demoPill}
                       activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Quick demo login as Owner Amit"
                     >
-                      <House size={18} color={DEMO_ICON_COLOR} accessibilityElementsHidden importantForAccessibility="no" />
+                      <House size={18} color={DEMO_ICON_COLOR} />
                       <View style={styles.demoPillTextWrap}>
                         <Text style={styles.demoPillRole}>Owner</Text>
                         <Text style={styles.demoPillName} numberOfLines={1}>
@@ -432,7 +436,7 @@ export function AuthWelcomeScreen({
               {!isMock && Boolean(demoConfig?.enabled) && (
                 <View style={styles.demoSection}>
                   <View style={styles.demoHeaderRow}>
-                    <Sparkles size={13} color="#059669" />
+                    <Sparkles size={13} color={DEMO_ICON_COLOR} />
                     <Text style={styles.demoHeaderLabel}>{t('demo.sectionTitle')}</Text>
                   </View>
                   <View style={styles.demoButtonsRow}>
@@ -446,10 +450,10 @@ export function AuthWelcomeScreen({
                         accessibilityLabel={t('demo.tryStudent')}
                       >
                         {loadingPersona === 'student' ? (
-                          <ActivityIndicator size="small" color="#047857" style={{ marginHorizontal: 'auto' }} />
+                          <ActivityIndicator size="small" color={DEMO_ICON_COLOR} style={{ marginHorizontal: 'auto' }} />
                         ) : (
                           <>
-                            <GraduationCap size={18} color={DEMO_ICON_COLOR} accessibilityElementsHidden importantForAccessibility="no" />
+                            <GraduationCap size={18} color={DEMO_ICON_COLOR} />
                             <View style={styles.demoPillTextWrap}>
                               <Text style={styles.demoPillRole}>{t('demo.tryStudent')}</Text>
                               <Text style={styles.demoPillName} numberOfLines={1}>
@@ -471,10 +475,10 @@ export function AuthWelcomeScreen({
                         accessibilityLabel={t('demo.tryOwner')}
                       >
                         {loadingPersona === 'owner' ? (
-                          <ActivityIndicator size="small" color="#047857" style={{ marginHorizontal: 'auto' }} />
+                          <ActivityIndicator size="small" color={DEMO_ICON_COLOR} style={{ marginHorizontal: 'auto' }} />
                         ) : (
                           <>
-                            <House size={18} color={DEMO_ICON_COLOR} accessibilityElementsHidden importantForAccessibility="no" />
+                            <House size={18} color={DEMO_ICON_COLOR} />
                             <View style={styles.demoPillTextWrap}>
                               <Text style={styles.demoPillRole}>{t('demo.tryOwner')}</Text>
                               <Text style={styles.demoPillName} numberOfLines={1}>
@@ -499,13 +503,13 @@ export function AuthWelcomeScreen({
   );
 }
 
-/** Same green as the demo pill text (this screen has a fixed light card on a dark hero). */
+/** Verified Jade dark text/icon color (>=5.4:1 contrast on light Warm Paper). */
 const DEMO_ICON_COLOR = '#047857';
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0D0E11',
+    backgroundColor: '#0E1117',
   },
   contentWrapper: {
     flex: 1,
@@ -552,28 +556,28 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -25,
     left: -25,
-    width: 85,
-    height: 85,
-    borderRadius: 42.5,
-    backgroundColor: 'rgba(244, 114, 182, 0.35)',
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: 'rgba(30, 64, 175, 0.35)',
   },
   bubbleTopRight: {
     position: 'absolute',
     top: 35,
     right: -25,
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(167, 243, 208, 0.4)',
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: 'rgba(52, 211, 153, 0.32)',
   },
   bubbleMidLeft: {
     position: 'absolute',
     top: '32%',
     left: -30,
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(186, 230, 253, 0.45)',
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: 'rgba(96, 165, 250, 0.3)',
   },
   speckYellow: {
     position: 'absolute',
@@ -582,7 +586,7 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#FDE047',
+    backgroundColor: '#FBBF24',
     opacity: 0.85,
   },
   speckWhite: {
@@ -670,7 +674,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   headingSubtitle: {
-    color: '#9CA3AF',
+    color: '#94A3B8',
     fontSize: 13,
     fontFamily: 'Inter_400Regular',
     textAlign: 'center',
@@ -678,7 +682,7 @@ const styles = StyleSheet.create({
   },
 
   cardContainer: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F7F8F5',
     borderTopLeftRadius: 36,
     borderTopRightRadius: 36,
     paddingHorizontal: 22,
@@ -697,19 +701,19 @@ const styles = StyleSheet.create({
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderColor: '#E2E5DD',
     height: 54,
     paddingHorizontal: 14,
   },
   inputBoxFocused: {
-    borderColor: '#10B981',
+    borderColor: '#1E40AF',
     backgroundColor: '#FFFFFF',
   },
   inputBoxError: {
-    borderColor: '#EF4444',
+    borderColor: '#DC2626',
   },
   inputIconContainer: {
     marginRight: 10,
@@ -722,7 +726,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_500Medium',
   },
   errorText: {
-    color: '#EF4444',
+    color: '#DC2626',
     fontSize: 12,
     fontFamily: 'Inter_500Medium',
     marginTop: 5,
@@ -733,37 +737,37 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
   termsText: {
-    color: '#6B7280',
+    color: '#4B5563',
     fontSize: 12,
     fontFamily: 'Inter_400Regular',
     textAlign: 'center',
   },
   termsHighlight: {
-    color: '#10B981',
+    color: '#1E40AF',
     fontFamily: 'Inter_600SemiBold',
   },
   bottomButtonContainer: {
     marginTop: 4,
   },
   highlightSubmitButton: {
-    backgroundColor: '#34D399',
+    backgroundColor: '#1E40AF',
     height: 54,
     borderRadius: 27,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    shadowColor: '#34D399',
+    shadowColor: '#1E40AF',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,
     elevation: 6,
   },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.55,
   },
   submitButtonText: {
-    color: '#0D0E11',
+    color: '#FFFFFF',
     fontSize: 16,
     fontFamily: 'PlusJakartaSans_700Bold',
   },
@@ -771,7 +775,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(13, 14, 17, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -779,7 +783,7 @@ const styles = StyleSheet.create({
     marginTop: 22,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: '#E2E5DD',
   },
   demoHeaderRow: {
     flexDirection: 'row',
@@ -791,7 +795,7 @@ const styles = StyleSheet.create({
   demoHeaderLabel: {
     fontSize: 11,
     fontFamily: 'PlusJakartaSans_700Bold',
-    color: '#059669',
+    color: '#047857',
     letterSpacing: 0.6,
   },
   demoButtonsRow: {

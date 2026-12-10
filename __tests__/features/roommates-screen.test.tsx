@@ -76,6 +76,11 @@ describe('RoommatesScreen RNTL state flow', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (roommatesApi.listRequests as jest.Mock).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+      hasMore: false,
+    });
     queryClient = new QueryClient({
       defaultOptions: {
         queries: {
@@ -239,6 +244,91 @@ describe('RoommatesScreen RNTL state flow', () => {
       expect(
         screen.getByText('Your profile is hidden, matches are paused'),
       ).toBeTruthy();
+    });
+  });
+
+  it('reconciles match button state to "Requested" when an outgoing pending request exists', async () => {
+    const mockGetProfile = roommatesApi.getProfile as jest.Mock;
+    const mockGetMatches = roommatesApi.getMatches as jest.Mock;
+    const mockListRequests = roommatesApi.listRequests as jest.Mock;
+
+    mockGetProfile.mockResolvedValueOnce(mockActiveProfile);
+    mockGetMatches.mockResolvedValueOnce(mockMatches);
+    mockListRequests.mockImplementation(({ direction }: { direction?: string }) => {
+      if (direction === 'outgoing') {
+        return Promise.resolve({
+          items: [
+            {
+              id: 'student-1_stud_asha',
+              fromUid: 'student-1',
+              toUid: 'stud_asha',
+              message: 'Hello!',
+              status: 'pending',
+              expiresAt: '2026-12-15T00:00:00.000Z',
+              createdAt: '2026-11-28T00:00:00.000Z',
+              updatedAt: '2026-11-28T00:00:00.000Z',
+            },
+          ],
+          nextCursor: null,
+          hasMore: false,
+        });
+      }
+      return Promise.resolve({ items: [], nextCursor: null, hasMore: false });
+    });
+
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <RoommatesScreen />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Requested')).toBeTruthy();
+      expect(screen.queryByText('Send request')).toBeNull();
+      expect(
+        screen.getByText('Contact details stay private until both students accept a request.'),
+      ).toBeTruthy();
+    });
+  });
+
+  it('reconciles match button state to "Connected" when an accepted request exists', async () => {
+    const mockGetProfile = roommatesApi.getProfile as jest.Mock;
+    const mockGetMatches = roommatesApi.getMatches as jest.Mock;
+    const mockListRequests = roommatesApi.listRequests as jest.Mock;
+
+    mockGetProfile.mockResolvedValueOnce(mockActiveProfile);
+    mockGetMatches.mockResolvedValueOnce(mockMatches);
+    mockListRequests.mockImplementation(({ direction }: { direction?: string }) => {
+      if (direction === 'incoming') {
+        return Promise.resolve({
+          items: [
+            {
+              id: 'stud_asha_student-1',
+              fromUid: 'stud_asha',
+              toUid: 'student-1',
+              message: 'Let us team up!',
+              status: 'accepted',
+              expiresAt: '2026-12-15T00:00:00.000Z',
+              createdAt: '2026-11-28T00:00:00.000Z',
+              updatedAt: '2026-11-28T00:00:00.000Z',
+            },
+          ],
+          nextCursor: null,
+          hasMore: false,
+        });
+      }
+      return Promise.resolve({ items: [], nextCursor: null, hasMore: false });
+    });
+
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <RoommatesScreen />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Connected')).toBeTruthy();
+      expect(screen.queryByText('Send request')).toBeNull();
     });
   });
 });
