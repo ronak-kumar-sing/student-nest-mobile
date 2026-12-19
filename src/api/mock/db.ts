@@ -176,6 +176,11 @@ const COLLEGES: Record<(typeof CITIES)[number], string[]> = {
   ],
 };
 
+const roomPhotos = [
+  `https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80`,
+  `https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&auto=format&fit=crop&q=80`,
+];
+
 const ROOM_TYPES = [
   'single_room',
   'double_sharing',
@@ -236,11 +241,7 @@ function generateProperties(): MockProperty[] {
       genderPolicy: i % 3 === 0 ? 'female' : i % 3 === 1 ? 'male' : 'unisex',
       status: i < 52 ? 'published' : i < 56 ? 'pending_review' : 'draft',
       ownerId: i % 2 === 0 ? 'owner-1' : 'owner-2',
-      images: [
-        `https://images.unsplash.com/photo-1522770179533-24471fcdba45?w=800&auto=format&fit=crop&q=80`,
-        `https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80`,
-        `https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&auto=format&fit=crop&q=80`,
-      ],
+      images: i % 2 === 0 ? roomPhotos : [...roomPhotos].reverse(),
       amenities: propertyAmenities,
       rating: roundedRating,
       reviewCount: 4 + (i % 15),

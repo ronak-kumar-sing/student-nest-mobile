@@ -36,22 +36,13 @@ jest.mock('@/components/common/list-skeletons', () => {
   };
 });
 
-jest.mock('@/components/common/tilted-card', () => {
-  const { TouchableOpacity, View } = require('react-native');
-  return {
-    TiltedCard: ({
-      children,
-      onClick,
-    }: {
-      children: React.ReactNode;
-      onClick?: () => void;
-    }) => (
-      <TouchableOpacity onPress={onClick}>
-        <View>{children}</View>
-      </TouchableOpacity>
-    ),
-  };
-});
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+  useReducedMotion: () => true,
+}));
+
+jest.mock('@/components/ui/toast', () => ({ toast: { error: jest.fn() } }));
 
 jest.mock('@/lib/haptics', () => ({
   selectionFeedback: jest.fn(),

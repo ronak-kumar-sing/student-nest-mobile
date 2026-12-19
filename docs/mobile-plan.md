@@ -17,7 +17,7 @@
 | 06 | Favorites | M2 | 🔗 http-ready | local ✅ | Save/unsave, list |
 | 07 | Bookings | M3 | 🔗 http-ready | local ✅ | Apply, status timeline |
 | 08 | Tours | M3 | ⏳ planned | local ✅ | Request, slot proposal |
-| 09 | Inquiries (Chat) | M3 | ⏳ planned | local ✅ | Realtime messaging |
+| 09 | Inquiries (Chat) | M3 | 🔗 http-ready | local ✅ | Rent offers, counteroffers, replies and read status |
 | 10 | Notifications | M3 | ⏳ planned | local ✅ | Inbox, FCM, deep links |
 | 11 | Roommates | M4 | 🔗 http-ready | local ✅ | Roommates tab (students): intro + 4-step wizard, ranked matches, hide/show, requests (incoming/outgoing, accept/decline/cancel, contact reveal). Mock store in `src/api/mock/roommates.ts` |
 | 12 | Reviews | M4 | ⏳ planned | local ✅ | Write, edit, reply |
@@ -294,3 +294,10 @@ Status legend: ⏳ planned → 🔨 in-progress → ✅ mock → 🔗 http-ready
 - **Owner Dashboard:** Analytics and financials rollups feature (15) not yet wired to HTTP.
 - **Owner Requests (`(owner)/(tabs)/requests`):** Owner bookings/tours review queue (07, 08) not yet wired to HTTP.
 - **Property New (`property/new`):** 8-step create listing wizard not yet wired to `POST /v1/properties`.
+
+
+### Room discovery and test checkout
+
+Explore supports city and price filters, saving directly from a room card, and a Messages shortcut. Room detail links to the approximate Google Maps point until the API reveals the address. The app exchanges rent proposals in the existing private chat. The owner sets the agreed amount when approving a booking.
+
+For approved HTTP bookings, students can open the website's Razorpay test checkout in the browser. Configure `EXPO_PUBLIC_WEB_URL` for the website that serves checkout. Only the booking ID crosses the link. The browser requires the same student account. Mock bookings are local and do not reach Razorpay.

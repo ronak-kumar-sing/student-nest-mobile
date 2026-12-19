@@ -309,6 +309,9 @@ export const mockBookingsApi: BookingsApi = {
       check_in: 'checked_in',
       complete: 'completed',
     };
+    if (action.action === 'approve' && action.agreedRentPaise !== undefined) {
+      booking.agreedRentPaise = action.agreedRentPaise;
+    }
     const validStatus = actionToStatus[action.action] ?? booking.status;
     updateBookingStatus(id, validStatus, currentUserId, action.note);
 

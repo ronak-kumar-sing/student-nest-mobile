@@ -55,6 +55,7 @@ export function useInfiniteThreadMessagesQuery(threadId: string, limit: number =
     initialPageParam: null,
     getNextPageParam: (lastPage) => getNextPageParam(lastPage),
     enabled: Boolean(threadId),
+    refetchInterval: 8000,
   });
 }
 

@@ -1,7 +1,7 @@
 /**
  * Design tokens for programmatic use outside of className / NativeWind.
  *
- * Campus Editorial palette: Cobalt + Warm Paper (light) / Ink Dark (dark) + Verified Jade.
+ * Campus Editorial palette: Midnight + Marigold (light) / Ink Dark (dark) + Verified Jade.
  * These values mirror the CSS custom properties in `global.css` and
  * the Tailwind config in `tailwind.config.js`. Use these via `useThemeColors()`
  * whenever JavaScript color strings are required (e.g. Lucide icon `color` props,
@@ -11,26 +11,28 @@
 // ─── Colors (Light theme — Warm Paper) ──────────────────────────────
 
 export const colors = {
-  primary: '#1E40AF', // Campus Cobalt
+  midnight: '#101B35',
+  sun: '#FFCA52',
+  primary: '#214684', // Ballpoint
   primaryForeground: '#FFFFFF',
 
   secondary: '#EEF0EB',
-  secondaryForeground: '#111827',
+  secondaryForeground: '#101B35',
 
-  background: '#F7F8F5', // Warm Paper
-  foreground: '#111827',
+  background: '#FAF9F6', // Warm Paper
+  foreground: '#101B35',
 
   card: '#FFFFFF',
-  cardForeground: '#111827',
+  cardForeground: '#101B35',
 
   popover: '#FFFFFF',
-  popoverForeground: '#111827',
+  popoverForeground: '#101B35',
 
   muted: '#EEF0EB',
-  mutedForeground: '#4B5563', // >= 4.5:1 on #F7F8F5 and #FFFFFF
+  mutedForeground: '#4B5563', // >= 4.5:1 on #FAF9F6 and #FFFFFF
 
   accent: '#EEF0EB',
-  accentForeground: '#111827',
+  accentForeground: '#101B35',
 
   destructive: '#DC2626',
   destructiveForeground: '#FFFFFF',
@@ -46,7 +48,7 @@ export const colors = {
 
   border: '#E2E5DD',
   input: '#E2E5DD',
-  ring: '#1E40AF',
+  ring: '#214684',
 
   status: {
     pending: '#D97706',
@@ -63,6 +65,8 @@ export const colors = {
 // ─── Dark Colors (Ink Dark) ─────────────────────────────────────────
 
 export const darkColors = {
+  midnight: '#101B35',
+  sun: '#FFCA52',
   primary: '#60A5FA', // Cobalt Sky
   primaryForeground: '#0E1117', // >= 7.4:1 contrast on #60A5FA
 

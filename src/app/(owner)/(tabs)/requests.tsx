@@ -21,6 +21,7 @@ import {
   Video,
   X,
 } from 'lucide-react-native';
+import { rentMessage } from '@/lib/rent-offer';
 import { StatusPill } from '@/components/common/status-pill';
 import { PriceTag } from '@/components/common/price-tag';
 import { EmptyState } from '@/components/common/empty-state';
@@ -63,6 +64,7 @@ export default function OwnerRequestsScreen() {
   const [activeTab, setActiveTab] = useState<'bookings' | 'tours'>('bookings');
 
   // Booking reject modal state
+  const [agreed, setAgreed] = useState<Record<string, string>>({});
   const [rejectTarget, setRejectTarget] = useState<OwnerBookingViewModel | null>(null);
   const [rejectReason, setRejectReason] = useState<(typeof REJECT_REASONS)[number]['value']>('room_filled');
   const [rejectNote, setRejectNote] = useState('');
@@ -112,11 +114,16 @@ export default function OwnerRequestsScreen() {
     bookingId: string,
     action: 'approve' | 'check_in' | 'complete',
   ) => {
+    const value = action === 'approve' ? agreed[bookingId] : undefined;
+    if (value && !rentMessage('Rent offer', value)) {
+      toast.error(t('offers.invalid'));
+      return;
+    }
     mediumImpact();
     try {
       await bookingActionMutation.mutateAsync({
         id: bookingId,
-        action: { action },
+        action: value ? { action, agreedRentPaise: Number(value)*100 } : { action },
       });
       if (action === 'approve') {
         toast.success('Booking application approved!');
@@ -303,6 +310,17 @@ export default function OwnerRequestsScreen() {
                       </Text>
                       <PriceTag paise={booking.agreedRentPaise} size="sm" />
                     </View>
+                    {booking.status === 'pending' && (
+                      <View className="gap-1">
+                        <Text className="font-body-medium text-sm text-foreground">{t('offers.agreed')}</Text>
+                        <TextInput accessibilityLabel={t('offers.agreed')} keyboardType="number-pad"
+                          maxLength={7} value={agreed[booking.id] || ''}
+                          placeholder={String(booking.agreedRentPaise / 100)}
+                          placeholderTextColor={colors.mutedForeground}
+                          onChangeText={(amount) => setAgreed((previous) => ({...previous,[booking.id]:amount}))}
+                          className="min-h-11 rounded-xl border border-border bg-background px-3 font-body text-body text-foreground" />
+                      </View>
+                    )}
                   </View>
 
                   {booking.status === 'pending' && (

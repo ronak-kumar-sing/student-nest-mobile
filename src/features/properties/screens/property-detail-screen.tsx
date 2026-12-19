@@ -30,7 +30,11 @@ import {
   X,
   Send,
 } from 'lucide-react-native';
-import { Image } from 'expo-image';
+import * as WebBrowser from 'expo-web-browser';
+import { Button } from '@/components/ui/button';
+import { mapLink } from '@/lib/room-links';
+import { RoomCover } from '@/components/common/room-cover';
+import { RentActions } from '@/features/inquiries/components/rent-actions';
 import { useTranslation } from 'react-i18next';
 import { useColorScheme } from 'nativewind';
 import { useSessionStore } from '@/stores/session';
@@ -195,12 +199,12 @@ export function PropertyDetailScreen() {
     }
   };
 
-  const handleStartInquiry = async () => {
-    if (!property) return;
-    const text = inquiryText.trim();
+  const location = mapLink(rawProperty);
+  const handleStartInquiry = async (text = inquiryText.trim()) => {
+    if (!property) return false;
     if (!text) {
       toast.error('Please enter a message for the owner');
-      return;
+      return false;
     }
 
     mediumImpact();
@@ -215,7 +219,9 @@ export function PropertyDetailScreen() {
       setInquiryModalVisible(false);
       setInquiryText('');
       router.push(`/chat/${thread.id}`);
+      return true;
     } catch {
+      return false;
       // Error toast is handled in mutation onError
     }
   };
@@ -368,21 +374,13 @@ export function PropertyDetailScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingBottom: 110 }}
       >
         {/* Image Gallery */}
         <View className="h-72 w-full bg-muted">
-          {property.images[0]?.url ? (
-            <Image
-              source={{ uri: property.images[0].url }}
-              style={{ width: '100%', height: '100%' }}
-              contentFit="cover"
-            />
-          ) : (
-            <View className="h-full w-full items-center justify-center bg-muted">
-              <Text className="font-body text-sm text-muted-foreground">No photos available</Text>
-            </View>
-          )}
+          <RoomCover url={property.images[0]?.url} type={property.roomType} title={property.title} />
         </View>
 
         <View className="p-4">
@@ -409,6 +407,19 @@ export function PropertyDetailScreen() {
                   )})`}
             </Text>
           </View>
+
+          {location && (
+            <Button variant="outline" className="mb-3 min-h-12 rounded-full" onPress={() => {
+              void WebBrowser.openBrowserAsync(location.url).catch(() => toast.error(t('listing.mapFailed')));
+            }}>
+              {t(location.exact ? 'listing.exactMap' : 'listing.areaMap')}
+            </Button>
+          )}
+          {!isOwner && (
+            <View className="mb-4">
+              <RentActions pending={startInquiryMutation.isPending} onSend={handleStartInquiry} />
+            </View>
+          )}
 
           {/* Deposit & Bills breakdown */}
           <View className="shadow-elevation-1 mb-5 flex-row justify-around rounded-xl border border-border bg-card p-3.5">

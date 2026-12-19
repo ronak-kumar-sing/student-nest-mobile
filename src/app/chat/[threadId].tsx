@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
+import { RentActions } from '@/features/inquiries/components/rent-actions';
 import { ArrowLeft, Send, ShieldCheck, Lock } from 'lucide-react-native';
 import { formatIST } from '@/lib/dates';
 import { cn } from '@/lib/cn';
@@ -77,11 +78,11 @@ export default function ChatScreen() {
 
   const isClosedOrBlocked = thread?.status === 'closed' || thread?.status === 'blocked';
 
-  const handleSend = async () => {
-    const trimmed = inputText.trim();
-    if (!trimmed || !threadId || sendMessageMutation.isPending || isClosedOrBlocked) return;
+  const handleSend = async (offerText?: string) => {
+    const trimmed = offerText ?? inputText.trim();
+    if (!trimmed || !threadId || sendMessageMutation.isPending || isClosedOrBlocked) return false;
 
-    setInputText('');
+    if (!offerText) setInputText('');
     try {
       await sendMessageMutation.mutateAsync({
         threadId,
@@ -91,9 +92,11 @@ export default function ChatScreen() {
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
       }, 60);
+      return true;
     } catch {
       // Restore draft if sending failed
-      setInputText(trimmed);
+      if (!offerText) setInputText(trimmed);
+      return false;
     }
   };
 
@@ -213,6 +216,10 @@ export default function ChatScreen() {
           </ScrollView>
         )}
 
+        {!isClosedOrBlocked && !isLoading && !isError && (
+          <View className="bg-card p-3"><RentActions uid={currentUserId} latest={orderedMessages.at(-1)}
+            pending={sendMessageMutation.isPending} onSend={handleSend} /></View>
+        )}
         {/* Input Bar */}
         <View className="flex-row items-center gap-2 border-t border-border bg-card p-3">
           <TextInput

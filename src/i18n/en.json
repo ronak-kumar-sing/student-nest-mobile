@@ -1,4 +1,36 @@
 {
+  "listing": {
+    "brand": "Student Nest",
+    "searchTitle": "Find a room",
+    "inbox": "Messages",
+    "details": "View room →",
+    "illustration": "Illustration · No photo yet",
+    "distance": "{{km}} km away",
+    "save": "Save {{title}}",
+    "unsave": "Unsave {{title}}",
+    "exactMap": "Open location in Google Maps",
+    "areaMap": "View approximate area on Google Maps",
+    "mapFailed": "Could not open Google Maps."
+  },
+  "offers": {
+    "accept": "Accept {{price}}",
+    "decline": "Decline",
+    "confirm": "Confirm the agreed rent when the owner approves the booking.",
+    "make": "Negotiate rent",
+    "counter": "Counteroffer",
+    "monthly": "Monthly offer in rupees",
+    "placeholder": "Enter amount",
+    "invalid": "Enter a positive amount in whole rupees.",
+    "send": "Send offer",
+    "agreed": "Agreed monthly rent (₹)",
+    "unavailable": "Connect to the internet to send an offer."
+  },
+  "sandbox": {
+    "title": "Razorpay · Test only",
+    "caption": "Sign in with the same student account on the website. No money will move.",
+    "try": "Open test checkout",
+    "error": "Could not open the checkout. Please try again."
+  },
   "common": {
     "loading": "Loading...",
     "retry": "Retry",
@@ -135,7 +167,7 @@
     "title": "Find Your Nest",
     "subtitle": "Direct from verified owners • 0% Brokerage",
     "searchPlaceholder": "Search locality, college, city...",
-    "verifiedRoomsCount": "{{count}} Verified Rooms in {{city}}",
+    "verifiedRoomsCount": "{{count}} rooms in {{city}}",
     "verifiedRoomsCountAll": "{{count}} Verified Rooms Available",
     "findRoommates": "Find Roommates",
     "noResults": "No rooms found",

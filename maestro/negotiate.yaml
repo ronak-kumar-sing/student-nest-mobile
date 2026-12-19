@@ -1,0 +1,13 @@
+appId: com.studentnest.app.dev
+---
+# Start with the development server in mock mode and a signed-in student.
+- launchApp
+- tapOn: "Explore"
+- assertVisible: "Find a room"
+- tapOn: ".*in Vijay Nagar, Indore.*"
+- tapOn: "Negotiate rent"
+- tapOn: "Monthly offer in rupees"
+- inputText: "4000"
+- hideKeyboard
+- tapOn: "Send offer"
+- assertVisible: "Rent offer · ₹4,000/month"

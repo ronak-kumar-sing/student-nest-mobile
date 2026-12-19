@@ -4,8 +4,8 @@ appId: com.studentnest.app.dev
 - launchApp
 - assertVisible: "Find your perfect room"
 - tapOn: "Skip to Browse"
-- assertVisible: "Find Your Nest"
-- assertVisible: "Verified Rooms Available"
+- assertVisible: "Find a room"
+- assertVisible: ".*rooms in.*"
 - tapOn: "Saved"
 - assertVisible: "Saved"
 - tapOn: "Activity"
