@@ -6,6 +6,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        midnight: '#101B35',
+        sun: '#FFCA52',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
