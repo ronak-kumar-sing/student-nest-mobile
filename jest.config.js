@@ -1,4 +1,5 @@
 module.exports = {
+  globalSetup: '<rootDir>/jest.global-setup.js',
   preset: 'jest-expo',
   setupFiles: ['<rootDir>/jest.setup.js'],
   transformIgnorePatterns: [

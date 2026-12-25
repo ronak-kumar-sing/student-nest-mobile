@@ -14,7 +14,8 @@ import { ErrorState } from '@/components/common/error-state';
 import { BookingCardSkeleton } from '@/components/common/list-skeletons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
-import { formatIST } from '@/lib/dates';
+import { getCityDisplayName } from '@/lib/city';
+import { formatDateOnly, formatIST } from '@/lib/dates';
 import { useThemeColors } from '@/theme/use-theme-colors';
 import { getErrorCode } from '@/api/errors';
 import { useBookingActionMutation, useBookingQuery } from '../queries';
@@ -131,7 +132,7 @@ export function BookingDetailScreen() {
           <View className="mb-2 flex-row items-center text-muted-foreground">
             <MapPin size={13} color={colors.mutedForeground} className="mr-1" />
             <Text className="font-body text-xs text-muted-foreground">
-              {booking.locality}, {booking.citySlug}
+              {booking.locality}, {getCityDisplayName(booking.citySlug)}
             </Text>
           </View>
           <PriceTag paise={booking.agreedRentPaise} size="default" />
@@ -152,7 +153,7 @@ export function BookingDetailScreen() {
           <View className="flex-row justify-between mb-2">
             <Text className="font-body text-xs text-muted-foreground">Move-in Date</Text>
             <Text className="font-body-semibold text-xs text-foreground">
-              {booking.moveInDate}
+              {formatDateOnly(booking.moveInDate)}
             </Text>
           </View>
           <View className="flex-row justify-between mb-2">
