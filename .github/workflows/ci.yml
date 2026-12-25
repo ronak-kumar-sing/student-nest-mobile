@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main, master]
+  # Every pull request, including ones stacked on another feature branch.
   pull_request:
-    branches: [main, master]
 
 jobs:
   lint-typecheck-test:
@@ -15,7 +15,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # React Native 0.88 and Metro need Node 22.13 or newer.
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
