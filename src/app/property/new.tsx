@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -25,12 +25,14 @@ import { lightImpact, mediumImpact } from '@/lib/haptics';
 import { useThemeColors } from '@/theme/use-theme-colors';
 import { isHttpMode } from '@/api/mode';
 import { createIdempotencyKey } from '@/api/http';
-import { getErrorCode, getErrorMessage, isApiError } from '@/api/errors';
+import { getErrorTranslation } from '@/api/errors';
 import { useMyProfile, userMeToProfileViewModel } from '@/features/users';
 import {
-  useCreatePropertyMutation,
-  usePropertyActionMutation,
+  PHOTO_MIN,
+  PhotoPicker,
+  useSubmitListingMutation,
   type CreatePropertyDto,
+  type ListingPhoto,
 } from '@/features/properties';
 import { cn } from '@/lib/cn';
 
@@ -118,8 +120,10 @@ export default function NewPropertyScreen() {
   const kycNotApproved =
     isHttpMode('properties') && profileVm !== null && profileVm.kycStatus !== 'approved';
 
-  const createPropertyMutation = useCreatePropertyMutation();
-  const actOnPropertyMutation = usePropertyActionMutation();
+  const submitListingMutation = useSubmitListingMutation();
+  const [photos, setPhotos] = useState<ListingPhoto[]>([]);
+  // Set once the draft exists, so that trying again updates it instead of adding another.
+  const draftId = useRef<string | undefined>(undefined);
 
   // Form State
   const [title, setTitle] = useState('');
@@ -212,32 +216,26 @@ export default function NewPropertyScreen() {
     };
 
     try {
-      const created = await createPropertyMutation.mutateAsync({
+      await submitListingMutation.mutateAsync({
         data: payload,
+        photos,
+        draftId: draftId.current,
         idempotencyKey: createIdempotencyKey(),
+        onDraft: (id) => {
+          draftId.current = id;
+        },
       });
-
-      try {
-        await actOnPropertyMutation.mutateAsync({
-          id: created.id,
-          action: { action: 'submit' },
-        });
-        toast.success('Listing submitted for review!');
-      } catch (submitErr: unknown) {
-        if (isApiError(submitErr) && submitErr.code === 'LISTING_INCOMPLETE') {
-          toast.info('Draft saved! Add at least 3 property photos to submit for review.');
-        } else {
-          toast.info('Listing saved as draft.');
-        }
-      }
-
+      toast.success(t('createListing.submitted'));
       router.replace('/(owner)/(tabs)/listings');
     } catch (err: unknown) {
-      toast.error(t(getErrorMessage(getErrorCode(err))));
+      const { key, values } = getErrorTranslation(err);
+      const reason = t(key, values);
+      toast.error(draftId.current ? t('createListing.draftKept', { reason }) : reason);
     }
   };
 
-  const isSubmitting = createPropertyMutation.isPending || actOnPropertyMutation.isPending;
+  const isSubmitting = submitListingMutation.isPending;
+  const needsPhotos = photos.length < PHOTO_MIN;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -617,12 +615,14 @@ export default function NewPropertyScreen() {
           <View className="gap-4">
             <View>
               <Text className="font-heading text-h3 text-foreground">
-                Amenities &amp; Review
+                {t('createListing.stepThreeTitle')}
               </Text>
               <Text className="mt-1 font-body text-xs text-muted-foreground">
-                Select amenities available in your property before saving.
+                {t('createListing.stepThreeHint')}
               </Text>
             </View>
+
+            <PhotoPicker photos={photos} onChange={setPhotos} disabled={isSubmitting} />
 
             <View className="flex-row flex-wrap gap-2">
               {AMENITY_OPTIONS.map((amenity) => {
@@ -710,25 +710,34 @@ export default function NewPropertyScreen() {
             </Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity
-            onPress={() => {
-              void handlePublish();
-            }}
-            disabled={isSubmitting}
-            className={cn(
-              'h-12 flex-row items-center justify-center rounded-xl bg-primary',
-              isSubmitting && 'opacity-60',
-            )}
-            activeOpacity={0.85}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator size="small" color={colors.primaryForeground} />
-            ) : (
-              <Text className="font-heading-semibold text-sm text-primary-foreground">
-                Save &amp; Submit Listing
+          <>
+            {needsPhotos && (
+              <Text className="mb-2 text-center font-body text-xs text-muted-foreground">
+                {t('createListing.needMore', { min: PHOTO_MIN })}
               </Text>
             )}
-          </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                void handlePublish();
+              }}
+              disabled={isSubmitting || needsPhotos}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isSubmitting || needsPhotos }}
+              className={cn(
+                'h-12 flex-row items-center justify-center rounded-xl bg-primary',
+                (isSubmitting || needsPhotos) && 'opacity-60',
+              )}
+              activeOpacity={0.85}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color={colors.primaryForeground} />
+              ) : (
+                <Text className="font-heading-semibold text-sm text-primary-foreground">
+                  {t('createListing.submit')}
+                </Text>
+              )}
+            </TouchableOpacity>
+          </>
         )}
       </View>
     </SafeAreaView>

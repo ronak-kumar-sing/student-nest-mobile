@@ -1,4 +1,20 @@
 {
+  "createListing": {
+    "stepThreeTitle": "Photos, amenities and review",
+    "stepThreeHint": "Add photos and pick what your place offers.",
+    "photosTitle": "Photos",
+    "photosHint": "Add {{min}} to {{max}} photos of the room. The first one is the cover.",
+    "photosCount": "{{count}} of {{max}}",
+    "addPhotos": "Add photos",
+    "cover": "Cover",
+    "photo": "Photo {{number}}",
+    "removePhoto": "Remove photo {{number}}",
+    "pickFailed": "Couldn't read those photos. Please try different ones.",
+    "needMore": "Add at least {{min}} photos to submit",
+    "submit": "Save and submit listing",
+    "submitted": "Listing submitted for review",
+    "draftKept": "Your draft is saved. {{reason}}"
+  },
   "listing": {
     "brand": "Student Nest",
     "searchTitle": "Find a room",

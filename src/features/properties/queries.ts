@@ -9,9 +9,8 @@ import type { Page } from '@/api/http';
 import { getNextPageParam } from '@/api/pagination';
 import { queryKeyRoots } from '@/api/query-keys';
 import { propertiesApi } from './api';
+import { submitListing, type SubmitListingInput } from './submit-listing';
 import type {
-  CreatePropertyDto,
-  PropertyActionDto,
   PropertyOwnerDto,
   PropertyPublicDto,
 } from './types';
@@ -52,32 +51,14 @@ export function useMyListingsQuery(params?: { status?: string; limit?: number })
   });
 }
 
-export function useCreatePropertyMutation() {
+export function useSubmitListingMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      data,
-      idempotencyKey,
-    }: {
-      data: CreatePropertyDto;
-      idempotencyKey?: string;
-    }) => propertiesApi.createProperty(data, idempotencyKey),
-    onSuccess: () => {
+    mutationFn: (input: SubmitListingInput) => submitListing(propertiesApi, input),
+    // Also after a failure: the draft it left behind belongs in the list.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: propertyKeys.mine() });
-    },
-  });
-}
-
-export function usePropertyActionMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, action }: { id: string; action: PropertyActionDto }) =>
-      propertiesApi.actOnProperty(id, action),
-    onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: propertyKeys.mine() });
-      void queryClient.invalidateQueries({ queryKey: propertyKeys.detail(updated.id) });
     },
   });
 }
