@@ -10,7 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Expo SDK 58 app with Expo Router routes in `src/app/` and feature code in `src/features/<feature>/` (an `api.ts` with a mock and an http implementation, React Query hooks, mappers, screens).
 - `src/api/mode.ts` picks `mock` or `http` per feature from `EXPO_PUBLIC_API_MODE` and the dev menu (`/dev`).
-- Wired to the real API: auth, search, property detail, favorites, bookings and owner listings. The rest still runs on `src/api/mock/`. `docs/mobile-plan.md` has the per-screen table.
+- Wired to the real API: auth, users, search, property detail, favorites, bookings, tours, inquiries, notifications, roommates, owner listings (including photo upload) and owner analytics. Phone verification, KYC upload, reviews and reports are not built. `docs/mobile-plan.md` has the per-feature table.
+- Jest runs in `Asia/Tokyo` (`jest.global-setup.js`) so date bugs for devices east of India show up.
 - Sign-in uses the Firebase JS SDK (Auth only) with the API's custom tokens, so the app runs in Expo Go.
 
 ## Commands
