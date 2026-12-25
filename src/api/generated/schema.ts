@@ -358,6 +358,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Is one-click demo sign-in available?
+         * @description Always available. personas is empty when DEMO_MODE is off.
+         */
+        get: operations["AuthDemoController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/demo/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in as a demo account (public demo only)
+         * @description 404 NOT_FOUND (like an unknown route) unless DEMO_MODE=true. Returns a Firebase custom token for the fixed demo_student or demo_owner account (created on first use: verified phone; the owner has approved KYC). Call signInWithCustomToken() with it, exactly like POST /auth/otp/email/verify. 10 per minute per IP.
+         */
+        post: operations["AuthDemoController_signIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/verification/requests": {
         parameters: {
             query?: never;
@@ -621,6 +661,43 @@ export interface paths {
          * @description approve (owner, pending; consumes a slot and may adjust agreedRentPaise / agreedDepositPaise), reject (owner, pending; reason required), withdraw (student, pending), cancel (student, owner or admin, approved; reason required; frees the slot), check_in (owner, approved, from 3 days before move-in), complete (owner, checked_in; frees the slot and prompts a review). INVALID_TRANSITION when the booking is in the wrong state; BOOKING_SLOT_TAKEN when the last slot went to another approval.
          */
         post: operations["BookingsController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{id}/test-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a Razorpay test order for your approved booking
+         * @description Requires Idempotency-Key. Uses the agreed deposit or first month of rent. No real money moves.
+         */
+        post: operations["TestPaymentsController_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{id}/test-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a captured test payment without changing the booking */
+        post: operations["TestPaymentsController_verify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1772,6 +1849,35 @@ export interface components {
             /** @example 2026-11-12T10:00:00.000Z */
             scheduledFor: string;
         };
+        /**
+         * @description Empty when demo mode is off
+         * @enum {string}
+         */
+        DemoPersona: "student" | "owner";
+        DemoSignInDto: {
+            /** @example student */
+            persona: components["schemas"]["DemoPersona"];
+        };
+        DemoSignInResponseDto: {
+            /** @description Pass to signInWithCustomToken(). Valid for one hour; never log it. */
+            customToken: string;
+            /** @example student */
+            persona: components["schemas"]["DemoPersona"];
+            /** @example demo_student */
+            uid: string;
+        };
+        DemoStatusDto: {
+            /** @example true */
+            enabled: boolean;
+            /**
+             * @description Empty when demo mode is off
+             * @example [
+             *       "student",
+             *       "owner"
+             *     ]
+             */
+            personas: components["schemas"]["DemoPersona"][];
+        };
         DeviceDeletedDto: {
             /** @example deleted */
             status: string;
@@ -2856,6 +2962,29 @@ export interface components {
             /** @description Locality or college name, or the property id */
             value: string;
         };
+        TestOrderDto: {
+            /** @description Public Razorpay Test Mode key ID */
+            key: string;
+            /** @example order_test123 */
+            orderId: string;
+            /**
+             * @description INR paise
+             * @example 750000
+             */
+            amount: number;
+            /** @enum {string} */
+            currency: "INR";
+        };
+        TestReceiptDto: {
+            /** @example pay_test123 */
+            paymentId: string;
+            /** @example 750000 */
+            amount: number;
+            /** @enum {string} */
+            currency: "INR";
+            /** @enum {string} */
+            mode: "test";
+        };
         ThreadActionDto: {
             /**
              * @example close
@@ -3361,6 +3490,14 @@ export interface components {
              * @example true
              */
             isNewUser: boolean;
+        };
+        VerifyTestPaymentDto: {
+            /** @example order_test123 */
+            orderId: string;
+            /** @example pay_test123 */
+            paymentId: string;
+            /** @description Razorpay Checkout signature */
+            signature: string;
         };
     };
     responses: never;
@@ -4535,6 +4672,93 @@ export interface operations {
             };
         };
     };
+    AuthDemoController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoStatusDto"];
+                };
+            };
+            /** @description RATE_LIMITED: see the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    AuthDemoController_signIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoSignInDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoSignInResponseDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED: body or query failed validation (details lists the fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN / ACCOUNT_SUSPENDED / KYC_REQUIRED / PHONE_REQUIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED: see the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
     VerificationController_create: {
         parameters: {
             query?: never;
@@ -5659,6 +5883,181 @@ export interface operations {
             };
             /** @description RATE_LIMITED: see the Retry-After header */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TestPaymentsController_order: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (8-128 chars: A-Z a-z 0-9 _ -) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOrderDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED: body or query failed validation (details lists the fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED / TOKEN_REVOKED: missing, invalid or revoked token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN / ACCOUNT_SUSPENDED / KYC_REQUIRED / PHONE_REQUIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description INVALID_TRANSITION / state conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED: see the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TestPaymentsController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyTestPaymentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestReceiptDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED: body or query failed validation (details lists the fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED / TOKEN_REVOKED: missing, invalid or revoked token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description FORBIDDEN / ACCOUNT_SUSPENDED / KYC_REQUIRED / PHONE_REQUIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description INVALID_TRANSITION / state conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description RATE_LIMITED: see the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Error */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

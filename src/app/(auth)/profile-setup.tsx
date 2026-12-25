@@ -12,6 +12,7 @@ import { useSignup, useUpdateProfile } from '@/features/auth/queries';
 import { TERMS_VERSION } from '@/features/auth/constants';
 import { isApiError, ErrorCodes, getErrorMessage } from '@/api/errors';
 import { cn } from '@/lib/cn';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 const GENDER_OPTIONS: {
   label: string;
@@ -25,6 +26,7 @@ const GENDER_OPTIONS: {
 
 export default function ProfileSetupScreen() {
   const { t } = useTranslation();
+  const themeColors = useThemeColors();
   const { pendingRole, pendingEmail, setUser, setOnboarded, setStatus } = useSessionStore();
 
   const [name, setName] = useState('');
@@ -113,7 +115,7 @@ export default function ProfileSetupScreen() {
           className="mb-6 h-10 w-10 items-center justify-center rounded-full bg-muted"
           accessibilityLabel="Go back"
         >
-          <ArrowLeft size={20} className="text-foreground" />
+          <ArrowLeft size={20} color={themeColors.foreground} />
         </TouchableOpacity>
 
         <ScrollView

@@ -7,12 +7,13 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/components/ui/toast';
-import { colors } from '@/theme/tokens';
+import { useThemeColors } from '@/theme/use-theme-colors';
 import { getTransportMode } from '@/api/mode';
 
 // Firebase phone auth requires native reCAPTCHA / Play Integrity and App Check which the Firebase JS SDK cannot run in Expo Go.
 export default function PhoneVerifyScreen() {
   const { t } = useTranslation();
+  const themeColors = useThemeColors();
   const [phone, setPhone] = useState('');
 
   const isHttp = getTransportMode('auth') === 'http';
@@ -36,7 +37,7 @@ export default function PhoneVerifyScreen() {
               className="mb-6 h-10 w-10 items-center justify-center rounded-full bg-muted"
               accessibilityLabel="Go back"
             >
-              <ArrowLeft size={20} className="text-foreground" />
+              <ArrowLeft size={20} color={themeColors.foreground} />
             </TouchableOpacity>
 
             <View className="mb-8">
@@ -50,7 +51,7 @@ export default function PhoneVerifyScreen() {
 
             <View className="items-center rounded-2xl border border-border bg-card p-6 text-center">
               <View className="mb-4 h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                <Clock size={24} color={colors.primary} />
+                <Clock size={24} color={themeColors.primary} />
               </View>
               <Text className="mb-2 font-heading text-base text-foreground">
                 {t('auth.phoneComingSoon')}
@@ -80,7 +81,7 @@ export default function PhoneVerifyScreen() {
             className="mb-6 h-10 w-10 items-center justify-center rounded-full bg-muted"
             accessibilityLabel="Go back"
           >
-            <ArrowLeft size={20} className="text-foreground" />
+            <ArrowLeft size={20} color={themeColors.foreground} />
           </TouchableOpacity>
 
           <View className="mb-8">
@@ -103,8 +104,8 @@ export default function PhoneVerifyScreen() {
             />
           </View>
 
-          <View className="flex-row items-center rounded-lg border border-border bg-card p-3">
-            <ShieldCheck size={18} color={colors.success} className="mr-2" />
+          <View className="flex-row items-center gap-2 rounded-lg border border-border bg-card p-3">
+            <ShieldCheck size={18} color={themeColors.success} />
             <Text className="flex-1 font-body text-xs text-muted-foreground">
               Your number is never shared with owners until your booking or tour is confirmed.
             </Text>

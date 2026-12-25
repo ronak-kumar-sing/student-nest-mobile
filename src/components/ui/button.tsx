@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, Text, type PressableProps } from 'react-native';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 /* ─────────────────────────── variants ─────────────────────────── */
 
@@ -85,6 +86,13 @@ function Button({
   ...pressableProps
 }: ButtonProps) {
   const isDisabled = disabled || loading;
+  const themeColors = useThemeColors();
+  const spinnerColor =
+    variant === 'destructive'
+      ? themeColors.destructiveForeground
+      : variant === 'secondary' || variant === 'outline' || variant === 'ghost'
+        ? themeColors.foreground
+        : themeColors.primaryForeground;
 
   return (
     <Pressable
@@ -95,14 +103,7 @@ function Button({
       className={cn(buttonVariants({ variant, size }), isDisabled && 'opacity-50', className)}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
-          className={cn(
-            variant === 'default' || variant === 'destructive'
-              ? 'text-primary-foreground'
-              : 'text-foreground',
-          )}
-        />
+        <ActivityIndicator size="small" color={spinnerColor} />
       ) : typeof children === 'string' ? (
         <Text
           className={cn(buttonTextVariants({ variant, size }), textClassName)}

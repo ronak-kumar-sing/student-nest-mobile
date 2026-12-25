@@ -28,8 +28,10 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import * as SystemUI from 'expo-system-ui';
 import { NavigationBar } from 'expo-navigation-bar';
 import { Platform } from 'react-native';
+import { useColorScheme } from 'nativewind';
 import { AuthGate } from '@/features/auth/components/auth-gate';
 import { useSessionSync } from '@/features/auth/session-sync';
+import { colors, darkColors } from '@/theme/tokens';
 
 // Prevent splash screen from auto-hiding until assets are loaded
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -78,14 +80,23 @@ export default function RootLayout() {
   });
 
   const isReducedMotion = useReducedMotion();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
 
   useEffect(() => {
     setReducedMotion(Boolean(isReducedMotion));
   }, [isReducedMotion]);
 
+  // Keep Web `html.dark` class and native SystemUI aligned with active colorScheme so
+  // CSS variables (`global.css`) and JS tokens (`useThemeColors()`) never diverge.
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync('#0D0E11').catch(() => {});
-  }, []);
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', isDark);
+    }
+    SystemUI.setBackgroundColorAsync(
+      isDark ? darkColors.background : colors.background,
+    ).catch(() => {});
+  }, [isDark]);
 
   useEffect(() => {
     if (interLoaded && jakartaLoaded) {
@@ -105,8 +116,8 @@ export default function RootLayout() {
             <OfflineBanner />
             <RootLayoutContent />
             <Toaster />
-            <StatusBar style="light" />
-            {Platform.OS === 'android' && <NavigationBar style="dark" />}
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+            {Platform.OS === 'android' && <NavigationBar style={isDark ? 'dark' : 'light'} />}
           </QueryClientProvider>
         </KeyboardProvider>
       </SafeAreaProvider>

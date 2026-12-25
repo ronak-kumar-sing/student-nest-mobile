@@ -1,4 +1,5 @@
 import { buildSearchParams, roomCardDtoToViewModel } from '@/features/search/mappers';
+import { useFiltersStore } from '@/stores/filters';
 import type { RoomCardDto } from '@/features/search/types';
 
 describe('search mappers', () => {
@@ -66,6 +67,90 @@ describe('search mappers', () => {
       expect(params['roomType']).toBeUndefined();
       expect(params['genderPolicy']).toBeUndefined();
       expect(params['food']).toBeUndefined();
+    });
+
+    it('emits sort=distance and near when coordinates are supplied via filters or argument', () => {
+      const withFilterNear = buildSearchParams({
+        city: 'indore',
+        query: '',
+        near: '22.7196,75.8577',
+        radiusKm: 10,
+        budgetMin: null,
+        budgetMax: null,
+        roomTypes: [],
+        genderPolicy: null,
+        amenities: [],
+        foodIncluded: null,
+        availableBy: null,
+        sortBy: 'distance',
+      });
+
+      expect(withFilterNear['sort']).toBe('distance');
+      expect(withFilterNear['near']).toBe('22.7196,75.8577');
+      expect(withFilterNear['radiusKm']).toBe(10);
+
+      const withObjArg = buildSearchParams(
+        {
+          city: 'pune',
+          query: '',
+          budgetMin: null,
+          budgetMax: null,
+          roomTypes: [],
+          genderPolicy: null,
+          amenities: [],
+          foodIncluded: null,
+          availableBy: null,
+          sortBy: 'distance',
+        },
+        'pune',
+        { lat: 18.5204, lng: 73.8567 },
+      );
+
+      expect(withObjArg['sort']).toBe('distance');
+      expect(withObjArg['near']).toBe('18.5204,73.8567');
+    });
+
+    it('falls back to sort=relevance when sortBy=distance has no coordinates', () => {
+      const withoutNear = buildSearchParams({
+        city: 'indore',
+        query: '',
+        budgetMin: null,
+        budgetMax: null,
+        roomTypes: [],
+        genderPolicy: null,
+        amenities: [],
+        foodIncluded: null,
+        availableBy: null,
+        sortBy: 'distance',
+      });
+
+      expect(withoutNear['sort']).toBe('relevance');
+      expect(withoutNear['near']).toBeUndefined();
+    });
+  });
+
+  describe('useFiltersStore', () => {
+    beforeEach(() => {
+      useFiltersStore.getState().resetFilters();
+    });
+
+    it('tracks distance sort and filter badge counts accurately', () => {
+      const store = useFiltersStore.getState();
+      expect(store.activeFilterCount()).toBe(0);
+
+      store.setFilter('sortBy', 'distance');
+      store.setFilter('near', '22.7196,75.8577');
+      store.setFilter('budgetMax', 1000000);
+      store.setFilter('roomTypes', ['pg', '1rk']);
+      store.setFilter('foodIncluded', true);
+
+      expect(useFiltersStore.getState().sortBy).toBe('distance');
+      expect(useFiltersStore.getState().activeFilterCount()).toBe(4);
+
+      useFiltersStore.getState().resetFilters();
+      expect(useFiltersStore.getState().sortBy).toBe('relevance');
+      expect(useFiltersStore.getState().near).toBeNull();
+      expect(useFiltersStore.getState().activeFilterCount()).toBe(0);
     });
   });
 

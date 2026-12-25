@@ -8,6 +8,11 @@ export interface MockUser {
   avatarUrl: string | null;
   phone: string | null;
   isVerified: boolean;
+  phoneVerified?: boolean;
+  gender?: 'male' | 'female' | 'non_binary' | 'undisclosed';
+  college?: string;
+  city?: string;
+  bio?: string;
 }
 
 export interface MockProperty {
@@ -50,12 +55,16 @@ export interface MockTour {
   propertyId: string;
   studentId: string;
   ownerId: string;
-  status: 'pending' | 'confirmed' | 'rescheduled' | 'completed' | 'cancelled';
+  mode?: 'in_person' | 'video';
+  status: 'pending' | 'requested' | 'confirmed' | 'rescheduled' | 'completed' | 'cancelled' | 'declined';
   proposedSlots: string[];
+  proposedBy?: 'student' | 'owner';
   confirmedSlot: string | null;
   meetingLink?: string;
   address?: string;
+  note?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface MockInquiry {
@@ -63,6 +72,8 @@ export interface MockInquiry {
   propertyId: string;
   studentId: string;
   ownerId: string;
+  status?: 'open' | 'closed' | 'blocked';
+  blockedByMe?: boolean;
   lastMessage: string;
   updatedAt: string;
   unreadCount: number;
@@ -70,6 +81,7 @@ export interface MockInquiry {
     id: string;
     senderId: string;
     text: string;
+    redacted?: boolean;
     createdAt: string;
   }[];
 }
@@ -164,6 +176,11 @@ const COLLEGES: Record<(typeof CITIES)[number], string[]> = {
   ],
 };
 
+const roomPhotos = [
+  `https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80`,
+  `https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&auto=format&fit=crop&q=80`,
+];
+
 const ROOM_TYPES = [
   'single_room',
   'double_sharing',
@@ -224,11 +241,7 @@ function generateProperties(): MockProperty[] {
       genderPolicy: i % 3 === 0 ? 'female' : i % 3 === 1 ? 'male' : 'unisex',
       status: i < 52 ? 'published' : i < 56 ? 'pending_review' : 'draft',
       ownerId: i % 2 === 0 ? 'owner-1' : 'owner-2',
-      images: [
-        `https://images.unsplash.com/photo-1522770179533-24471fcdba45?w=800&auto=format&fit=crop&q=80`,
-        `https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80`,
-        `https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&auto=format&fit=crop&q=80`,
-      ],
+      images: i % 2 === 0 ? roomPhotos : [...roomPhotos].reverse(),
       amenities: propertyAmenities,
       rating: roundedRating,
       reviewCount: 4 + (i % 15),
@@ -256,6 +269,11 @@ function createInitialDB(): MockDB {
           'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
         phone: '+919876543210',
         isVerified: true,
+        phoneVerified: true,
+        gender: 'male',
+        college: 'IIPS Indore',
+        city: 'indore',
+        bio: 'Final-year student looking for single or double occupancy near campus.',
       },
       {
         id: 'student-2',
@@ -266,6 +284,11 @@ function createInitialDB(): MockDB {
           'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80',
         phone: '+919876543211',
         isVerified: false,
+        phoneVerified: false,
+        gender: 'female',
+        college: 'SGSITS',
+        city: 'indore',
+        bio: 'Pre-final year engineering student. Clean and quiet.',
       },
       {
         id: 'owner-1',
@@ -276,6 +299,10 @@ function createInitialDB(): MockDB {
           'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&auto=format&fit=crop&q=80',
         phone: '+919876543212',
         isVerified: true,
+        phoneVerified: true,
+        gender: 'male',
+        city: 'indore',
+        bio: 'Property owner managing student accommodation in Vijay Nagar.',
       },
       {
         id: 'owner-2',
@@ -286,6 +313,10 @@ function createInitialDB(): MockDB {
           'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
         phone: '+919876543213',
         isVerified: false,
+        phoneVerified: false,
+        gender: 'female',
+        city: 'indore',
+        bio: 'Homely PG owner offering safe student rooms.',
       },
     ],
     properties,
@@ -330,12 +361,26 @@ function createInitialDB(): MockDB {
         id: 'tour-1',
         propertyId: 'property-2',
         studentId: 'student-1',
-        ownerId: 'owner-1',
+        ownerId: 'owner-2',
+        mode: 'in_person',
         status: 'confirmed',
         proposedSlots: ['2026-11-02T10:00:00.000Z', '2026-11-02T15:00:00.000Z'],
+        proposedBy: 'student',
         confirmedSlot: '2026-11-02T10:00:00.000Z',
-        address: 'House #101, Palasia, Indore',
+        address: 'House #101, HSR Layout, Bengaluru',
         createdAt: '2026-10-27T08:00:00.000Z',
+      },
+      {
+        id: 'tour-2',
+        propertyId: 'property-1',
+        studentId: 'student-1',
+        ownerId: 'owner-1',
+        mode: 'in_person',
+        status: 'requested',
+        proposedSlots: ['2026-11-18T11:00:00+05:30', '2026-11-19T16:30:00+05:30'],
+        proposedBy: 'student',
+        confirmedSlot: null,
+        createdAt: '2026-10-28T11:00:00.000Z',
       },
     ],
     inquiries: [

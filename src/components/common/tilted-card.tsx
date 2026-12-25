@@ -14,13 +14,13 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { selectionFeedback } from '@/lib/haptics';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
 export interface TiltedCardProps {
-  imageSrc?: string;
+  /** Fills the image area above the card's content. */
+  media?: React.ReactNode;
   altText?: string;
   captionText?: string;
   showTooltip?: boolean;
@@ -36,7 +36,7 @@ export interface TiltedCardProps {
 }
 
 export function TiltedCard({
-  imageSrc,
+  media,
   captionText,
   showTooltip = true,
   imageHeight = 185,
@@ -49,9 +49,9 @@ export function TiltedCard({
   style,
   children,
 }: TiltedCardProps) {
-  // Resting 3D perspective stance so the card is visibly 3D even before touch
-  const restingYaw = index % 2 === 0 ? -3.5 : 3.5;
-  const restingPitch = 2.5;
+  // Keep cards crisp, level, and non-clipped at rest
+  const restingYaw = 0;
+  const restingPitch = 0;
 
   // Track layout width & height dynamically for accurate touch tracking
   const [cardDimensions, setCardDimensions] = useState({ width: 340, height: 320 });
@@ -157,15 +157,9 @@ export function TiltedCard({
           style={styles.innerPressable}
         >
           {/* Card Image Container */}
-          {imageSrc && (
+          {media && (
             <View style={[styles.imageWrapper, { height: imageHeight, borderTopLeftRadius: radius, borderTopRightRadius: radius, backgroundColor: colors.muted }]}>
-              <Image
-                source={{ uri: imageSrc }}
-                style={styles.image}
-                contentFit="cover"
-                cachePolicy="memory-disk"
-                transition={200}
-              />
+              {media}
 
               {/* Dynamic 3D Glare Reflection */}
               <Animated.View
@@ -228,10 +222,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
     backgroundColor: '#F3F4F6',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
   },
   glareOverlay: {
     ...StyleSheet.absoluteFill,

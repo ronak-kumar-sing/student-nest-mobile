@@ -1,10 +1,10 @@
 # Student Nest mobile: interview guide
 
-Plain-English notes for explaining the Expo app. Facts were checked on 2026-11-27. The API is explained in depth in `student-nest-backend/docs/INTERVIEW.md`.
+Plain-English notes for explaining the Expo app. Facts were checked on 2026-12-25.
 
 ## 30-second version
 
-This is the React Native app for Student Nest, a broker-free room marketplace for students, built with Expo SDK 58 and Expo Router. Students sign in with an emailed code, browse rooms by city, open a room, save it and apply to book. Owners see their listings. Each feature has two interchangeable data sources, an in-memory mock backend and the real NestJS API, chosen by an environment variable. That's how the UI was built before the API existed and then switched over one feature at a time.
+This is the React Native app for Student Nest, a broker-free room marketplace for students, built with Expo SDK 58 and Expo Router. Students sign in with an emailed code, browse rooms by city, open a room, save it, request a tour and apply to book. Owners add listings with photos and answer requests. Each feature has two interchangeable data sources, an in-memory mock backend and the real NestJS API, chosen by an environment variable. That's how the UI was built before the API existed and then switched over one feature at a time.
 
 ## 2-minute version
 
@@ -60,6 +60,8 @@ flowchart TB
 - **Invisible prices.** `cn()` uses tailwind-merge, which didn't know the custom `text-h3` size. It treated it as a colour and dropped `text-primary`, so every price rendered black, and in dark mode almost invisible. Fixed by teaching tailwind-merge the custom sizes, with a regression test.
 - **Missing padding.** On web, `SafeAreaView` writes its own inline padding, wiping `p-6`, so the sign-in screens touched the screen edges. The padding moved to an inner `View`.
 - **Invalid nested buttons.** The remove button sat inside the saved-room card's link. It now sits next to it, which is also better for screen readers.
+- **A listing could never be submitted.** The API needs three photos, and the app had no way to add them, so every new listing stayed a draft. The wizard now resizes photos on the device, asks the API for signed URLs, uploads straight to Storage and then submits. A retry updates the same draft instead of creating a second one.
+- **A date that moved.** A move-in date such as `2027-01-01` was read as local midnight and then converted to IST, so east of India it showed the day before. Calendar dates are now formatted without a timezone, and the tests run in `Asia/Tokyo`.
 - **Removed fake features.** The old sign-in screen showed phone + password, "Forgot password" and Google/GitHub buttons. The backend supports none of them, so they were removed.
 
 ## 15 likely interview questions
@@ -81,25 +83,26 @@ flowchart TB
     - mappers;
     - auth routing;
     - the `cn` helper;
-    - a Saved screen state test.
-    73 tests.
+    - the error messages, the listing photo upload and submit flow;
+    - component and screen tests.
+    236 tests.
 13. **Android emulator gotcha?** `localhost` is the emulator itself, so use `10.0.2.2` for the API and the Auth emulator.
 14. **Why can't a new user book yet?** The API needs a verified phone, and phone auth needs the native Firebase SDK and a dev build.
-15. **What would you do next?** Native Firebase for phone auth and push, wire chat and tours to the API, add Maestro end-to-end flows, and test on real devices.
+15. **What would you do next?** Native Firebase for phone auth and push, editing an existing draft, running the Maestro flows in CI, and testing on real devices.
 
 ## Current limits
 
 - Only checked through Expo's web target (390 px wide) and an iOS bundle export. No iOS Simulator runtime was installed, and no Android emulator, so it hasn't been run on a simulator or device.
 - Dark mode was not checked on a device.
-- Chat, tours, inboxes, the owner dashboard and requests, the create-listing wizard, and phone verification still run on mock data.
+- Phone verification, owner KYC upload, reviews, reports and push notifications are not built.
 - On the web target, `/profile` and `/inbox` exist in both the student and owner route groups, so those URLs are ambiguous. Native tabs are unaffected.
-- Seed data has no photos.
+- Seed data has no real photos.
 
 ## Resume bullets (verified facts only)
 
-- Built an Expo SDK 58 / React Native app for a broker-free student housing marketplace, with Expo Router, TanStack Query and NativeWind. Wired email-code sign-in, search, room detail, saved rooms, booking applications and owner listings to a NestJS API through a typed client generated from its OpenAPI spec.
+- Built an Expo SDK 58 / React Native app for a broker-free student housing marketplace, with Expo Router, TanStack Query and NativeWind. Wired email-code sign-in, search, room detail, saved rooms, booking applications, tours, chat and owner listings with photo upload to a NestJS API through a typed client generated from its OpenAPI spec.
 - Designed a per-feature mock/http transport layer, so screens were built on mock data first and moved to the real API one feature at a time, with mappers isolating API changes from the UI.
-- Added loading, empty and error states, optimistic saves with rollback, and token refresh on 401; 73 Jest tests. **[Number would help: cold-start time or scroll FPS measured on a real device with a release build.]**
+- Added loading, empty and error states, optimistic saves with rollback, and token refresh on 401; 236 Jest tests. **[Number would help: cold-start time or scroll FPS measured on a real device with a release build.]**
 
 ## What existed before, and what changed
 

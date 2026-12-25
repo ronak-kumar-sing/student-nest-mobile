@@ -1,6 +1,7 @@
 import type { Schemas } from '@/api/http/types';
 
 export type BookingDto = Schemas['BookingDto'];
+export type OwnerBookingDto = Schemas['OwnerBookingDto'];
 export type CreateBookingDto = Schemas['CreateBookingDto'];
 export type BookingActionDto = Schemas['BookingActionDto'];
 
@@ -45,4 +46,12 @@ export interface BookingViewModel {
     line1?: string;
     line2?: string;
   };
+}
+
+export interface OwnerBookingViewModel extends BookingViewModel {
+  studentId: string;
+  studentName: string;
+  phoneVerified: boolean;
+  emailVerified: boolean;
+  completedBookings: number;
 }

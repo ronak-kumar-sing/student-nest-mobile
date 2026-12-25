@@ -9,7 +9,13 @@ import { create } from 'zustand';
 
 // ─── Types ──────────────────────────────────────────────────────────
 
-export type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'rating' | 'newest';
+export type SortOption =
+  | 'relevance'
+  | 'price_asc'
+  | 'price_desc'
+  | 'distance'
+  | 'rating'
+  | 'newest';
 
 export interface FiltersState {
   /** Selected city filter */
@@ -18,16 +24,22 @@ export interface FiltersState {
   /** Free-text search query */
   query: string;
 
+  /** Optional `lat,lng` string for distance sort / radius filtering */
+  near: string | null;
+
+  /** Optional radius in km when `near` is active */
+  radiusKm: number | null;
+
   /** Minimum budget in paise */
   budgetMin: number | null;
 
   /** Maximum budget in paise */
   budgetMax: number | null;
 
-  /** Room types: single, double, triple, dormitory, etc. */
+  /** Room types: 1rk, 1bhk, 2bhk, 3bhk, pg, hostel, shared_room */
   roomTypes: string[];
 
-  /** Gender policy: male, female, co-ed */
+  /** Gender policy: any, male_only, female_only */
   genderPolicy: string | null;
 
   /** Selected amenity slugs */
@@ -62,6 +74,8 @@ export interface FiltersState {
 const defaultFilters = {
   city: null,
   query: '',
+  near: null,
+  radiusKm: null,
   budgetMin: null,
   budgetMax: null,
   roomTypes: [] as string[],

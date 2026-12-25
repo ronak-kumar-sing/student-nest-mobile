@@ -20,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ArrowRight, Check } from 'lucide-react-native';
 import { mediumImpact } from '@/lib/haptics';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 export interface SlideCommitProps {
   label?: string;
@@ -28,10 +29,6 @@ export interface SlideCommitProps {
   onConfirm?: () => Promise<unknown> | void;
   onDone?: () => void;
   onError?: (err: unknown) => void;
-  trackColor?: string;
-  handleColor?: string;
-  successColor?: string;
-  dangerColor?: string;
   height?: number;
   radius?: number;
   disabled?: boolean;
@@ -45,15 +42,14 @@ export function SlideCommit({
   onConfirm,
   onDone,
   onError,
-  trackColor = '#18181B',
-  handleColor = '#FFFFFF',
-  successColor = '#10B981',
-  dangerColor = '#EF4444',
   height = 56,
   radius = 28,
   disabled = false,
   style,
 }: SlideCommitProps) {
+  // Every colour comes from the theme so that the label and the arrow stay
+  // readable on the track and the handle in both light and dark mode.
+  const colors = useThemeColors();
   const [phase, setPhase] = useState<'idle' | 'pending' | 'done' | 'error'>('idle');
   const [trackWidth, setTrackWidth] = useState(300);
 
@@ -138,7 +134,8 @@ export function SlideCommit({
         {
           height,
           borderRadius: radius,
-          backgroundColor: phase === 'done' ? successColor : trackColor,
+          backgroundColor: phase === 'done' ? colors.success : colors.card,
+          borderColor: colors.border,
         },
         animatedContainerStyle,
         style,
@@ -150,7 +147,7 @@ export function SlideCommit({
           style={[
             styles.trackFill,
             {
-              backgroundColor: `${successColor}33`,
+              backgroundColor: `${colors.success}33`,
               borderRadius: radius,
             },
             animatedTrackFillStyle,
@@ -160,7 +157,7 @@ export function SlideCommit({
 
       {/* Centered Instructions Label */}
       <Animated.View style={[styles.labelWrap, animatedLabelStyle]} pointerEvents="none">
-        <Text style={styles.labelText}>
+        <Text style={[styles.labelText, { color: colors.mutedForeground }]}>
           {phase === 'error' ? errorLabel : label}
         </Text>
       </Animated.View>
@@ -168,8 +165,8 @@ export function SlideCommit({
       {/* Done State Announcement */}
       {phase === 'done' && (
         <View style={styles.doneWrap} pointerEvents="none">
-          <Check size={20} color="#FFFFFF" strokeWidth={2.8} />
-          <Text style={styles.doneText}>{doneLabel}</Text>
+          <Check size={20} color={colors.successForeground} strokeWidth={2.8} />
+          <Text style={[styles.doneText, { color: colors.successForeground }]}>{doneLabel}</Text>
         </View>
       )}
 
@@ -185,15 +182,15 @@ export function SlideCommit({
                 borderRadius: gripSize / 2,
                 top: pad,
                 left: pad,
-                backgroundColor: phase === 'error' ? dangerColor : handleColor,
+                backgroundColor: phase === 'error' ? colors.destructive : colors.primary,
               },
               animatedHandleStyle,
             ]}
           >
             {phase === 'pending' ? (
-              <ActivityIndicator size="small" color="#111827" />
+              <ActivityIndicator size="small" color={colors.primaryForeground} />
             ) : (
-              <ArrowRight size={18} color="#111827" strokeWidth={2.4} />
+              <ArrowRight size={18} color={colors.primaryForeground} strokeWidth={2.4} />
             )}
           </Animated.View>
         </GestureDetector>
@@ -214,7 +211,6 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   trackFill: {
     position: 'absolute',
@@ -228,7 +224,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   labelText: {
-    color: 'rgba(255, 255, 255, 0.75)',
     fontSize: 14,
     fontFamily: 'PlusJakartaSans_600SemiBold',
     letterSpacing: 0.2,
@@ -241,7 +236,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   doneText: {
-    color: '#FFFFFF',
     fontSize: 15,
     fontFamily: 'PlusJakartaSans_700Bold',
     letterSpacing: 0.2,

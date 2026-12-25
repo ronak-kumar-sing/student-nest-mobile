@@ -1,17 +1,23 @@
 appId: com.studentnest.app.dev
 ---
-# Smoke test: App launch, tabs navigation, and property detail
+# Smoke test in mock mode: quick demo sign-in (if signed out), then every student tab.
 - launchApp
-- assertVisible: "Find your perfect room"
-- tapOn: "Skip to Browse"
-- assertVisible: "Find Your Nest"
-- assertVisible: "Verified Rooms Available"
+- extendedWaitUntil:
+    visible: "Quick demo login as Student Rahul|Find a room"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Quick demo login as Student Rahul"
+    commands:
+      - tapOn: "Quick demo login as Student Rahul"
+- assertVisible: "Find a room"
 - tapOn: "Saved"
 - assertVisible: "Saved"
+- tapOn: "Roommates"
+- assertVisible: "Roommates"
 - tapOn: "Activity"
 - assertVisible: "Activity"
-- tapOn: "Inbox"
-- assertVisible: "Inbox"
 - tapOn: "Profile"
 - assertVisible: "Profile"
-
+- tapOn: "Explore"
+- assertVisible: "Find a room"

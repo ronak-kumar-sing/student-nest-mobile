@@ -9,9 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { useSendEmailOtp } from '@/features/auth/queries';
 import { isApiError, ErrorCodes, getErrorMessage } from '@/api/errors';
 import { toast } from '@/components/ui/toast';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 export default function EmailScreen() {
   const { t } = useTranslation();
+  const themeColors = useThemeColors();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
 
@@ -52,7 +54,7 @@ export default function EmailScreen() {
           className="mb-6 h-10 w-10 items-center justify-center rounded-full bg-muted"
           accessibilityLabel="Go back"
         >
-          <ArrowLeft size={20} className="text-foreground" />
+          <ArrowLeft size={20} color={themeColors.foreground} />
         </TouchableOpacity>
 
         <View className="mb-8">

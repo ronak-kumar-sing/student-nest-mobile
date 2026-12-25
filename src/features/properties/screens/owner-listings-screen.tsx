@@ -9,6 +9,7 @@ import { StatusPill } from '@/components/common/status-pill';
 import { PriceTag } from '@/components/common/price-tag';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
+import { RoomCover } from '@/components/common/room-cover';
 import { TiltedCard } from '@/components/common/tilted-card';
 import { ListingCardSkeleton } from '@/components/common/list-skeletons';
 import { Button } from '@/components/ui/button';
@@ -47,8 +48,9 @@ export function OwnerListingsScreen() {
     ({ item, index }: { item: OwnerListingViewModel; index: number }) => (
       <View className="mb-4">
         <TiltedCard
-          imageSrc={item.images[0]?.url}
-          captionText={`Status: ${item.status}`}
+          media={
+            <RoomCover url={item.images[0]?.url} type={item.roomType} title={item.title} />
+          }
           imageHeight={160}
           radius={16}
           rotateAmplitude={12}

@@ -11,4 +11,9 @@ export const queryKeyRoots = {
   properties: 'properties',
   favorites: 'favorites',
   bookings: 'bookings',
+  roommates: 'roommates',
+  tours: 'tours',
+  inquiries: 'inquiries',
+  notifications: 'notifications',
+  analytics: 'analytics',
 } as const;

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { getErrorMessage } from '@/api/errors';
 import { useTranslation } from 'react-i18next';
-import { colors } from '@/theme/tokens';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 export interface ErrorStateProps {
   message?: string;
@@ -16,6 +16,7 @@ export interface ErrorStateProps {
 
 export function ErrorState({ message, code, onRetry, className }: ErrorStateProps) {
   const { t } = useTranslation();
+  const themeColors = useThemeColors();
 
   const displayMessage =
     message || (code ? t(getErrorMessage(code)) : t('common.errorDescription'));
@@ -23,7 +24,7 @@ export function ErrorState({ message, code, onRetry, className }: ErrorStateProp
   return (
     <View className={cn('flex-1 items-center justify-center p-6 text-center', className)}>
       <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
-        <AlertCircle size={32} color={colors.destructive} />
+        <AlertCircle size={32} color={themeColors.destructive} />
       </View>
       <Text className="mb-2 text-center font-heading text-h3 text-foreground">
         {t('common.error')}
@@ -32,8 +33,8 @@ export function ErrorState({ message, code, onRetry, className }: ErrorStateProp
         {displayMessage}
       </Text>
       {onRetry && (
-        <Button onPress={onRetry} variant="outline" size="default">
-          <RefreshCw size={16} className="mr-2 text-foreground" />
+        <Button onPress={onRetry} variant="outline" size="default" className="gap-2">
+          <RefreshCw size={16} color={themeColors.foreground} />
           <Text className="font-body-medium text-foreground">{t('common.retry')}</Text>
         </Button>
       )}
