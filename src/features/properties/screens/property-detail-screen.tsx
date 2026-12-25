@@ -712,10 +712,6 @@ export function PropertyDetailScreen() {
                 doneLabel={t('propertyDetail.applied', 'Applied!')}
                 errorLabel={t('propertyDetail.applicationFailed', 'Application failed')}
                 onConfirm={handleApply}
-                trackColor={colors.card}
-                handleColor={colors.primary}
-                successColor={colors.success}
-                dangerColor={colors.destructive}
               />
             </View>
           )}
