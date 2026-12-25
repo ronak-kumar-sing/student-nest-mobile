@@ -13,6 +13,7 @@ interface ChipProps {
   onPress?: () => void;
   /** Additional className for the outer Pressable. */
   className?: string;
+  textClassName?: string;
 }
 
 /* ─────────────────────────── component ────────────────────────── */
@@ -29,7 +30,7 @@ interface ChipProps {
  * />
  * ```
  */
-function Chip({ label, selected = false, onPress, className }: ChipProps) {
+function Chip({ label, selected = false, onPress, className, textClassName }: ChipProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -45,6 +46,7 @@ function Chip({ label, selected = false, onPress, className }: ChipProps) {
         className={cn(
           'font-body-medium text-sm',
           selected ? 'text-primary-foreground' : 'text-secondary-foreground',
+          textClassName,
         )}
         maxFontSizeMultiplier={1.3}
       >

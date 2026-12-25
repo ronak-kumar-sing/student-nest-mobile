@@ -12,18 +12,18 @@
 | 01 | Auth | M1 | 🔗 http-ready | local ✅ | Email OTP sign-in/sign-up live; phone verify ⏳ planned (needs native Firebase phone auth) |
 | 02 | Users & Profiles | M1 | 🔗 http-ready | local ✅ | Profile tab (student + owner) on `GET /v1/users/me`, edit via `PATCH /v1/users/me` (`/profile/edit`), become owner (`POST /v1/users/me/become-owner` + token refresh); notification prefs, avatar, export/delete still planned |
 | 03 | Owner KYC | M2 | ⏳ planned | local ✅ | Document capture flow |
-| 04 | Properties | M2 | 🔗 http-ready | local ✅ | Listing detail + create wizard |
+| 04 | Properties | M2 | 🔗 http-ready | local ✅ | Listing detail + create wizard with photo upload; editing an existing draft is ⏳ planned |
 | 05 | Search & Discovery | M2 | 🔗 http-ready | local ✅ | Explore tab, map, filters |
 | 06 | Favorites | M2 | 🔗 http-ready | local ✅ | Save/unsave, list |
 | 07 | Bookings | M3 | 🔗 http-ready | local ✅ | Apply, status timeline |
-| 08 | Tours | M3 | ⏳ planned | local ✅ | Request, slot proposal |
-| 09 | Inquiries (Chat) | M3 | ⏳ planned | local ✅ | Realtime messaging |
-| 10 | Notifications | M3 | ⏳ planned | local ✅ | Inbox, FCM, deep links |
+| 08 | Tours | M3 | 🔗 http-ready | local ✅ | Request, slot proposal, owner confirm |
+| 09 | Inquiries (Chat) | M3 | 🔗 http-ready | local ✅ | Rent offers, counteroffers, replies and read status |
+| 10 | Notifications | M3 | 🔗 http-ready | local ✅ | In-app inbox; FCM and deep links ⏳ planned |
 | 11 | Roommates | M4 | 🔗 http-ready | local ✅ | Roommates tab (students): intro + 4-step wizard, ranked matches, hide/show, requests (incoming/outgoing, accept/decline/cancel, contact reveal). Mock store in `src/api/mock/roommates.ts` |
 | 12 | Reviews | M4 | ⏳ planned | local ✅ | Write, edit, reply |
 | 13 | Reports | M5 | ⏳ planned | local ✅ | Report flows, moderation |
 | 14 | Admin | — | ⏳ n/a | local ✅ | Web console only |
-| 15 | Analytics | M6 | ⏳ planned | local ✅ | Owner dashboard |
+| 15 | Analytics | M6 | 🔗 http-ready | local ✅ | Owner dashboard summary |
 
 Status legend: ⏳ planned → 🔨 in-progress → ✅ mock → 🔗 http-ready → 🟢 live
 
@@ -294,3 +294,10 @@ Status legend: ⏳ planned → 🔨 in-progress → ✅ mock → 🔗 http-ready
 - **Owner Dashboard:** Analytics and financials rollups feature (15) not yet wired to HTTP.
 - **Owner Requests (`(owner)/(tabs)/requests`):** Owner bookings/tours review queue (07, 08) not yet wired to HTTP.
 - **Property New (`property/new`):** 8-step create listing wizard not yet wired to `POST /v1/properties`.
+
+
+### Room discovery and test checkout
+
+Explore supports city and price filters, saving directly from a room card, and a Messages shortcut. Room detail links to the approximate Google Maps point until the API reveals the address. The app exchanges rent proposals in the existing private chat. The owner sets the agreed amount when approving a booking.
+
+For approved HTTP bookings, students can open the website's Razorpay test checkout in the browser. Configure `EXPO_PUBLIC_WEB_URL` for the website that serves checkout. Only the booking ID crosses the link. The browser requires the same student account. Mock bookings are local and do not reach Razorpay.

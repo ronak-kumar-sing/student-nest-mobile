@@ -9,7 +9,7 @@ import { resetDB } from '@/api/mock/db';
 import { resetRoommatesMock } from '@/api/mock/roommates';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
-import { colors } from '@/theme/tokens';
+import { useThemeColors } from '@/theme/use-theme-colors';
 import { SHOW_DEV_MENU } from '@/lib/dev';
 
 const FEATURES = [
@@ -36,6 +36,7 @@ export default function DevMenuRoute() {
 }
 
 function DevMenuScreen() {
+  const themeColors = useThemeColors();
   const {
     apiModeOverrides,
     mockLatency,
@@ -70,7 +71,7 @@ function DevMenuScreen() {
           onPress={() => router.back()}
           className="h-9 w-9 items-center justify-center rounded-full bg-muted"
         >
-          <X size={18} className="text-foreground" />
+          <X size={18} color={themeColors.foreground} />
         </TouchableOpacity>
       </View>
 
@@ -147,11 +148,11 @@ function DevMenuScreen() {
               isOffline ? 'border-destructive bg-destructive/10' : 'border-border bg-card',
             )}
           >
-            <View className="flex-row items-center">
+            <View className="flex-row items-center gap-2.5">
               {isOffline ? (
-                <WifiOff size={18} className="mr-2.5 text-destructive" />
+                <WifiOff size={18} color={themeColors.destructive} />
               ) : (
-                <Wifi size={18} className="mr-2.5 text-foreground" />
+                <Wifi size={18} color={themeColors.foreground} />
               )}
               <Text
                 className={cn(
@@ -199,7 +200,7 @@ function DevMenuScreen() {
                 >
                   {label}
                 </Text>
-                {forceError === code && <CheckCircle2 size={14} color={colors.warning} />}
+                {forceError === code && <CheckCircle2 size={14} color={themeColors.warning} />}
               </TouchableOpacity>
             ))}
           </View>
@@ -272,9 +273,9 @@ function DevMenuScreen() {
         <View className="gap-3">
           <TouchableOpacity
             onPress={handleResetData}
-            className="shadow-elevation-1 flex-row items-center justify-center rounded-xl border border-border bg-card p-3.5"
+            className="shadow-elevation-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card p-3.5"
           >
-            <RotateCcw size={16} className="mr-2 text-primary" />
+            <RotateCcw size={16} color={themeColors.primary} />
             <Text className="font-body-semibold text-xs text-primary">
               Reset Mock DB to Default Seed
             </Text>
@@ -285,9 +286,9 @@ function DevMenuScreen() {
               resetAll();
               toast.success('Dev settings reset to default');
             }}
-            className="shadow-elevation-1 flex-row items-center justify-center rounded-xl border border-border bg-card p-3.5"
+            className="shadow-elevation-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-card p-3.5"
           >
-            <Sliders size={16} className="mr-2 text-muted-foreground" />
+            <Sliders size={16} color={themeColors.mutedForeground} />
             <Text className="font-body-semibold text-xs text-muted-foreground">
               Reset All Dev Settings
             </Text>

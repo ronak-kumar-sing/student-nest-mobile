@@ -14,9 +14,11 @@ import { useSessionStore } from '@/stores/session';
 import { getTransportMode } from '@/api/mode';
 import { getDB } from '@/api/mock/db';
 import { isApiError, getErrorMessage } from '@/api/errors';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 export default function OtpScreen() {
   const { t } = useTranslation();
+  const themeColors = useThemeColors();
   const params = useLocalSearchParams<{ email?: string }>();
   const email = (params.email ?? 'you@example.com').trim().toLowerCase();
 
@@ -134,7 +136,7 @@ export default function OtpScreen() {
           className="mb-6 h-10 w-10 items-center justify-center rounded-full bg-muted"
           accessibilityLabel="Go back"
         >
-          <ArrowLeft size={20} className="text-foreground" />
+          <ArrowLeft size={20} color={themeColors.foreground} />
         </TouchableOpacity>
 
         <View className="mb-8">

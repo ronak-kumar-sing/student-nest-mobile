@@ -4,13 +4,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, MapPin, Phone, ShieldCheck, CheckCircle2, Mail } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import * as WebBrowser from 'expo-web-browser';
+import { checkoutLink } from '@/lib/room-links';
+import { isHttpMode } from '@/api/mode';
+import { useSessionStore } from '@/stores/session';
 import { StatusPill } from '@/components/common/status-pill';
 import { PriceTag } from '@/components/common/price-tag';
 import { ErrorState } from '@/components/common/error-state';
 import { BookingCardSkeleton } from '@/components/common/list-skeletons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
-import { formatIST } from '@/lib/dates';
+import { getCityDisplayName } from '@/lib/city';
+import { formatDateOnly, formatIST } from '@/lib/dates';
 import { useThemeColors } from '@/theme/use-theme-colors';
 import { getErrorCode } from '@/api/errors';
 import { useBookingActionMutation, useBookingQuery } from '../queries';
@@ -20,6 +25,7 @@ export function BookingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const role = useSessionStore((state) => state.role);
 
   const { data: rawBooking, isLoading, isError, error, refetch } = useBookingQuery(id ?? '');
   const actionMutation = useBookingActionMutation();
@@ -126,18 +132,28 @@ export function BookingDetailScreen() {
           <View className="mb-2 flex-row items-center text-muted-foreground">
             <MapPin size={13} color={colors.mutedForeground} className="mr-1" />
             <Text className="font-body text-xs text-muted-foreground">
-              {booking.locality}, {booking.citySlug}
+              {booking.locality}, {getCityDisplayName(booking.citySlug)}
             </Text>
           </View>
           <PriceTag paise={booking.agreedRentPaise} size="default" />
         </View>
+
+        {booking.status === 'approved' && role === 'student' && isHttpMode('bookings') && (
+          <View className="mb-5 gap-3 rounded-xl border border-border bg-card p-4">
+            <Text className="font-heading text-h3 text-foreground">{t('sandbox.title')}</Text>
+            <Text className="font-body text-sm text-muted-foreground">{t('sandbox.caption')}</Text>
+            <Button onPress={() => {
+              void WebBrowser.openBrowserAsync(checkoutLink(booking.id)).catch(() => toast.error(t('sandbox.error')));
+            }}>{t('sandbox.try')}</Button>
+          </View>
+        )}
 
         {/* Move-in and Stay info */}
         <View className="mb-5 rounded-xl border border-border bg-card p-4">
           <View className="flex-row justify-between mb-2">
             <Text className="font-body text-xs text-muted-foreground">Move-in Date</Text>
             <Text className="font-body-semibold text-xs text-foreground">
-              {booking.moveInDate}
+              {formatDateOnly(booking.moveInDate)}
             </Text>
           </View>
           <View className="flex-row justify-between mb-2">

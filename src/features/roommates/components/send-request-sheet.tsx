@@ -4,6 +4,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import BottomSheet from '@gorhom/bottom-sheet';
+import { Lock } from 'lucide-react-native';
 import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { useThemeColors } from '@/theme/use-theme-colors';
@@ -102,6 +103,13 @@ export const SendRequestSheet = forwardRef<BottomSheet, SendRequestSheetProps>(
                 )}
                 <Text className="font-body text-xs text-muted-foreground">
                   {messageValue.length}/300
+                </Text>
+              </View>
+
+              <View className="mt-2 flex-row items-center gap-2 rounded-xl bg-muted/60 px-3 py-2">
+                <Lock size={13} color={colors.mutedForeground} />
+                <Text className="flex-1 font-body text-xs text-muted-foreground">
+                  Your phone and email stay hidden until both students accept.
                 </Text>
               </View>
             </View>

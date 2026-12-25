@@ -1,5 +1,10 @@
 import { ROOM_TYPE_LABELS } from '@/features/search/mappers';
-import type { BookingDto, BookingViewModel } from './types';
+import type {
+  BookingDto,
+  BookingViewModel,
+  OwnerBookingDto,
+  OwnerBookingViewModel,
+} from './types';
 
 export const BOOKING_STATUS_LABELS: Record<BookingDto['status'], string> = {
   pending: 'Pending',
@@ -63,5 +68,17 @@ export function bookingDtoToViewModel(dto: BookingDto): BookingViewModel {
     createdAt: dto.createdAt,
     contact: dto.contact,
     address,
+  };
+}
+
+export function ownerBookingDtoToViewModel(dto: OwnerBookingDto): OwnerBookingViewModel {
+  const base = bookingDtoToViewModel(dto);
+  return {
+    ...base,
+    studentId: dto.studentId,
+    studentName: dto.student?.displayName ?? 'Verified Student',
+    phoneVerified: Boolean(dto.studentSignals?.phoneVerified),
+    emailVerified: Boolean(dto.studentSignals?.emailVerified),
+    completedBookings: dto.studentSignals?.completedBookings ?? 0,
   };
 }

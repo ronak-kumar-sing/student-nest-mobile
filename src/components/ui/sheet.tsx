@@ -6,7 +6,7 @@ import BottomSheet, {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { cn } from '@/lib/cn';
-import { colors } from '@/theme/tokens';
+import { useThemeColors } from '@/theme/use-theme-colors';
 
 export interface SheetProps extends Omit<BottomSheetProps, 'children'> {
   children: React.ReactNode;
@@ -18,6 +18,7 @@ export interface SheetProps extends Omit<BottomSheetProps, 'children'> {
 export const Sheet = forwardRef<BottomSheet, SheetProps>(
   ({ children, snapPoints: customSnapPoints, className, onClose, ...props }, ref) => {
     const snapPoints = useMemo(() => customSnapPoints ?? ['50%', '90%'], [customSnapPoints]);
+    const themeColors = useThemeColors();
 
     const renderBackdrop = (backdropProps: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -36,7 +37,7 @@ export const Sheet = forwardRef<BottomSheet, SheetProps>(
         enablePanDownToClose
         backdropComponent={renderBackdrop}
         backgroundStyle={{ backgroundColor: 'transparent' }}
-        handleIndicatorStyle={{ backgroundColor: colors.mutedForeground, width: 40 }}
+        handleIndicatorStyle={{ backgroundColor: themeColors.mutedForeground, width: 40 }}
         onClose={onClose}
         {...props}
       >

@@ -8,7 +8,7 @@ import {
   User,
 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { colors } from '@/theme/tokens';
+import { tabBarColors } from '@/theme/tokens';
 import {
   GlassTabBarBackground,
   floatingTabBarStyle,
@@ -23,8 +23,8 @@ export default function OwnerTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: '#9CA3AF',
+        tabBarActiveTintColor: tabBarColors.active,
+        tabBarInactiveTintColor: tabBarColors.inactive,
         tabBarHideOnKeyboard: true,
         tabBarStyle: floatingTabBarStyle,
         tabBarBackground: () => <GlassTabBarBackground />,
@@ -44,7 +44,7 @@ export default function OwnerTabsLayout() {
             <GlassTabIcon
               icon={<LayoutDashboard size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}
@@ -57,7 +57,7 @@ export default function OwnerTabsLayout() {
             <GlassTabIcon
               icon={<Building2 size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}
@@ -70,7 +70,7 @@ export default function OwnerTabsLayout() {
             <GlassTabIcon
               icon={<ClipboardList size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}
@@ -83,7 +83,7 @@ export default function OwnerTabsLayout() {
             <GlassTabIcon
               icon={<MessageSquare size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}
@@ -96,7 +96,7 @@ export default function OwnerTabsLayout() {
             <GlassTabIcon
               icon={<User size={20} color={color} strokeWidth={focused ? 2.4 : 2} />}
               focused={focused}
-              accentColor={colors.primary}
+              accentColor={tabBarColors.accentGlow}
             />
           ),
         }}

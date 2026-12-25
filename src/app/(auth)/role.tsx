@@ -29,7 +29,7 @@ export default function RoleScreen() {
             className="mb-6 h-10 w-10 items-center justify-center rounded-full bg-muted"
             accessibilityLabel="Go back"
           >
-            <ArrowLeft size={20} className="text-foreground" />
+            <ArrowLeft size={20} color={themeColors.foreground} />
           </TouchableOpacity>
 
           <View className="mb-8">

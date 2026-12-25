@@ -21,6 +21,9 @@ jest.mock('expo-image', () => {
   };
 });
 
+// RoomCover only asks Reanimated whether motion is reduced.
+jest.mock('react-native-reanimated', () => ({ useReducedMotion: () => false }));
+
 jest.mock('expo-router', () => ({
   router: {
     push: jest.fn(),
@@ -114,5 +117,37 @@ describe('SavedScreen RNTL state flow', () => {
     // Assert that the empty state renders after successful retry
     const emptyStateTitle = await waitFor(() => screen.getByText('No saved properties yet'), { timeout: 5000 });
     expect(emptyStateTitle).toBeTruthy();
+  });
+
+  it('shows an illustration instead of a blank swatch for a seeded photo', async () => {
+    (favoritesApi.getFavorites as jest.Mock).mockResolvedValue({
+      items: [
+        {
+          id: 'prop-1',
+          title: 'Room near campus',
+          coverImageUrl: 'http://storage/properties/seed_prop_1/images/1.jpg',
+          roomType: 'pg',
+          rentPaise: 850000,
+          locality: 'Vijay Nagar',
+          citySlug: 'indore',
+          available: true,
+          savedAt: '2026-12-25T06:00:00.000Z',
+          isFavorite: true,
+        },
+      ],
+      nextCursor: null,
+      hasMore: false,
+    });
+
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <SavedScreen />
+      </QueryClientProvider>,
+    );
+
+    const picture = await screen.findByLabelText('Illustration · No photo yet');
+    expect(picture.props.source).not.toHaveProperty('uri');
+    // The caption is left off small thumbnails.
+    expect(screen.queryByText('Illustration · No photo yet')).toBeNull();
   });
 });
