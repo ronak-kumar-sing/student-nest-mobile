@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -106,6 +107,7 @@ const SEEDED_CITIES: CityConfig[] = [
 
 export default function NewPropertyScreen() {
   const colors = useThemeColors();
+  const { t } = useTranslation();
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const { data: profileDto } = useMyProfile();
@@ -231,7 +233,7 @@ export default function NewPropertyScreen() {
 
       router.replace('/(owner)/(tabs)/listings');
     } catch (err: unknown) {
-      toast.error(getErrorMessage(getErrorCode(err)));
+      toast.error(t(getErrorMessage(getErrorCode(err))));
     }
   };
 
