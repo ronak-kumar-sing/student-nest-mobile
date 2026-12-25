@@ -1,4 +1,5 @@
 import type { TourDto, TourViewModel } from './types';
+import { getCityDisplayName } from '@/lib/city';
 
 export const TOUR_STATUS_LABELS: Record<TourDto['status'], string> = {
   requested: 'Requested',
@@ -16,7 +17,7 @@ export function tourDtoToViewModel(dto: TourDto): TourViewModel {
 
   const addressLine = dto.property.address?.line1
     ? `${dto.property.address.line1}, ${dto.property.address.locality}, ${dto.property.address.city}`
-    : `${dto.property.locality}, ${dto.property.citySlug}`;
+    : `${dto.property.locality}, ${getCityDisplayName(dto.property.citySlug)}`;
 
   return {
     id: dto.id,

@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { BookingCardSkeleton } from '@/components/common/list-skeletons';
 import { RubberSegment } from '@/components/common/rubber-segment';
+import { getCityDisplayName } from '@/lib/city';
 import { formatIST } from '@/lib/dates';
 import { useThemeColors } from '@/theme/use-theme-colors';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
@@ -91,7 +92,7 @@ export function ActivityScreen() {
         <View className="mb-3 flex-row items-center gap-1">
           <MapPin size={13} color={colors.mutedForeground} />
           <Text className="font-body text-xs text-muted-foreground">
-            {item.locality}, {item.citySlug}
+            {item.locality}, {getCityDisplayName(item.citySlug)}
           </Text>
         </View>
 
@@ -137,7 +138,7 @@ export function ActivityScreen() {
             <MapPin size={13} color={colors.mutedForeground} />
           )}
           <Text className="font-body text-xs text-muted-foreground">
-            {item.modeLabel} • {item.locality}, {item.citySlug}
+            {item.modeLabel} • {item.locality}, {getCityDisplayName(item.citySlug)}
           </Text>
         </View>
 

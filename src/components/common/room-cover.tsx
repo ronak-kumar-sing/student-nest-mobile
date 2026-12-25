@@ -10,7 +10,18 @@ const artwork = {
   room: require('@/assets/campus/room.webp'),
 };
 
-export function RoomCover({ url, type, title }: { url?: string; type: string; title: string }) {
+export function RoomCover({
+  url,
+  type,
+  title,
+  showLabel = true,
+}: {
+  url?: string;
+  type: string;
+  title: string;
+  /** Turn off for small thumbnails, where the label would cover the picture. */
+  showLabel?: boolean;
+}) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState('');
   const reduced = useReducedMotion();
@@ -37,7 +48,7 @@ export function RoomCover({ url, type, title }: { url?: string; type: string; ti
         recyclingKey={url || type}
         onError={() => setFailed(url || '')}
       />
-      {placeholder && (
+      {placeholder && showLabel && (
         <Text className="absolute bottom-3 rounded-full bg-card px-3 py-1 font-body-medium text-xs text-muted-foreground">
           {t('listing.illustration')}
         </Text>

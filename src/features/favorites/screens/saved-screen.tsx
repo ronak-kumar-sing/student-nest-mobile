@@ -4,9 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { Heart, MapPin, Trash2 } from 'lucide-react-native';
-import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { PriceTag } from '@/components/common/price-tag';
+import { RoomCover } from '@/components/common/room-cover';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { SavedCardSkeleton } from '@/components/common/list-skeletons';
@@ -70,17 +70,12 @@ export function SavedScreen() {
             accessibilityLabel={`${item.title}, ${item.locality}, ${item.cityDisplayName}`}
           >
             <View className="relative h-32 w-32 bg-muted">
-              {item.coverImageUrl ? (
-                <Image
-                  source={{ uri: item.coverImageUrl }}
-                  style={{ width: '100%', height: '100%' }}
-                  contentFit="cover"
-                />
-              ) : (
-                <View className="h-full w-full items-center justify-center bg-muted">
-                  <Text className="font-body text-xs text-muted-foreground">No image</Text>
-                </View>
-              )}
+              <RoomCover
+                url={item.coverImageUrl}
+                type={item.roomType}
+                title={item.title}
+                showLabel={false}
+              />
               {isUnavailable && (
                 <View className="absolute inset-0 items-center justify-center bg-background/70 p-1">
                   <Text className="text-center font-body-semibold text-[11px] text-destructive">

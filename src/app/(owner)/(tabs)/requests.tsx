@@ -28,7 +28,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { BookingCardSkeleton } from '@/components/common/list-skeletons';
 import { RubberSegment } from '@/components/common/rubber-segment';
-import { formatIST } from '@/lib/dates';
+import { formatDateOnly, formatIST } from '@/lib/dates';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/components/ui/toast';
 import { useThemeColors } from '@/theme/use-theme-colors';
@@ -295,7 +295,7 @@ export default function OwnerRequestsScreen() {
                     <View className="flex-row justify-between">
                       <Text className="font-body text-xs text-muted-foreground">Move-in:</Text>
                       <Text className="font-body-medium text-xs text-foreground">
-                        {formatIST(booking.moveInDate, 'dd MMM yyyy')}
+                        {formatDateOnly(booking.moveInDate)}
                       </Text>
                     </View>
                     <View className="flex-row justify-between">

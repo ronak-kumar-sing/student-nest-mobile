@@ -8,7 +8,7 @@ import {
 import type { Page } from '@/api/http';
 import { getNextPageParam } from '@/api/pagination';
 import { queryKeyRoots } from '@/api/query-keys';
-import { getErrorCode, getErrorMessage } from '@/api/errors';
+import { getErrorTranslation } from '@/api/errors';
 import { toast } from '@/components/ui/toast';
 import i18n from '@/i18n';
 import { bookingsApi } from './api';
@@ -118,7 +118,8 @@ export function useBookingActionMutation() {
       void queryClient.invalidateQueries({ queryKey: [queryKeyRoots.properties] });
     },
     onError: (err) => {
-      toast.error(i18n.t(getErrorMessage(getErrorCode(err))));
+      const { key, values } = getErrorTranslation(err);
+      toast.error(i18n.t(key, values));
     },
   });
 }

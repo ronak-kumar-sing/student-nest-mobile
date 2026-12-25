@@ -66,6 +66,17 @@ export function formatTimeIST(isoString: string): string {
 }
 
 /**
+ * Format a calendar date such as a move-in date ("2026-12-30").
+ *
+ * A calendar date has no time or timezone. Passing it through `formatIST` reads
+ * it as local midnight, which is the previous day in IST for anyone east of India.
+ */
+export function formatDateOnly(value: string, formatStr: string = 'dd MMM yyyy'): string {
+  const date = parseISO(value);
+  return Number.isNaN(date.getTime()) ? value : format(date, formatStr);
+}
+
+/**
  * Convert a Date to an ISO 8601 UTC string for the wire.
  */
 export function toISOString(date: Date): string {

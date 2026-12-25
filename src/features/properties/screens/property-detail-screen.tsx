@@ -40,7 +40,7 @@ import { useColorScheme } from 'nativewind';
 import { useSessionStore } from '@/stores/session';
 import { useThemeColors } from '@/theme/use-theme-colors';
 import { formatINR } from '@/lib/money';
-import { formatIST } from '@/lib/dates';
+import { formatDateOnly } from '@/lib/dates';
 import { PriceTag } from '@/components/common/price-tag';
 import { PulseHeart } from '@/components/common/pulse-heart';
 import { SlideCommit } from '@/components/common/slide-commit';
@@ -601,7 +601,7 @@ export function PropertyDetailScreen() {
                       Preferred Move-in
                     </Text>
                     <Text className="font-body-medium text-xs text-primary">
-                      {formatIST(selectedMoveInDate, 'dd MMM yyyy')}
+                      {formatDateOnly(selectedMoveInDate)}
                     </Text>
                   </View>
                   <View className="flex-row gap-2">
@@ -712,10 +712,6 @@ export function PropertyDetailScreen() {
                 doneLabel={t('propertyDetail.applied', 'Applied!')}
                 errorLabel={t('propertyDetail.applicationFailed', 'Application failed')}
                 onConfirm={handleApply}
-                trackColor={colors.card}
-                handleColor={colors.primary}
-                successColor={colors.success}
-                dangerColor={colors.destructive}
               />
             </View>
           )}

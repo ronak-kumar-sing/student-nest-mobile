@@ -14,7 +14,8 @@ import { useThemeColors } from '@/theme/use-theme-colors';
 import { useRefreshOnFocus } from '@/hooks/useRefreshOnFocus';
 import { flattenPages } from '@/api/pagination';
 import { getErrorCode } from '@/api/errors';
-import { useInfiniteThreadsQuery, threadDtoToViewModel } from '@/features/inquiries';
+import { threadDtoToViewModel } from '../mappers';
+import { useInfiniteThreadsQuery } from '../queries';
 import {
   useInfiniteNotificationsQuery,
   useMarkNotificationReadMutation,

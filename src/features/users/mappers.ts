@@ -1,12 +1,8 @@
 import type { UserMeDto, ProfileViewModel, UpdateProfileDto } from './types';
 import type { ProfileFormValues } from './schemas';
+import { getCityDisplayName } from '@/lib/city';
 
-const CITY_NAME_MAP: Record<string, string> = {
-  indore: 'Indore',
-  bhopal: 'Bhopal',
-  pune: 'Pune',
-  bengaluru: 'Bengaluru',
-};
+export { getCityDisplayName };
 
 /**
  * Extracts up to two capital initials from a full name.
@@ -19,15 +15,6 @@ export function getInitials(name?: string | null): string {
   const first = parts[0]?.[0] ?? '';
   const last = parts[parts.length - 1]?.[0] ?? '';
   return `${first}${last}`.toUpperCase();
-}
-
-/**
- * Formats a normalized city slug into a human-readable city name.
- */
-export function getCityDisplayName(citySlug?: string | null): string | null {
-  if (!citySlug) return null;
-  const lower = citySlug.toLowerCase().trim();
-  return CITY_NAME_MAP[lower] ?? (lower.charAt(0).toUpperCase() + lower.slice(1));
 }
 
 /**

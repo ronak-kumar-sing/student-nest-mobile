@@ -14,13 +14,13 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { selectionFeedback } from '@/lib/haptics';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
 export interface TiltedCardProps {
-  imageSrc?: string;
+  /** Fills the image area above the card's content. */
+  media?: React.ReactNode;
   altText?: string;
   captionText?: string;
   showTooltip?: boolean;
@@ -36,7 +36,7 @@ export interface TiltedCardProps {
 }
 
 export function TiltedCard({
-  imageSrc,
+  media,
   captionText,
   showTooltip = true,
   imageHeight = 185,
@@ -157,15 +157,9 @@ export function TiltedCard({
           style={styles.innerPressable}
         >
           {/* Card Image Container */}
-          {imageSrc && (
+          {media && (
             <View style={[styles.imageWrapper, { height: imageHeight, borderTopLeftRadius: radius, borderTopRightRadius: radius, backgroundColor: colors.muted }]}>
-              <Image
-                source={{ uri: imageSrc }}
-                recyclingKey={imageSrc}
-                style={styles.image}
-                contentFit="cover"
-                cachePolicy="memory-disk"
-              />
+              {media}
 
               {/* Dynamic 3D Glare Reflection */}
               <Animated.View
@@ -228,10 +222,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
     backgroundColor: '#F3F4F6',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
   },
   glareOverlay: {
     ...StyleSheet.absoluteFill,
